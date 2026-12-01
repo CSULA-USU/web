@@ -263,6 +263,7 @@ export default function CCC() {
             address="5154 State University Drive Los Angeles, CA 90032
           Room 206, 2nd Floor"
             phoneNumber="323-343-5001"
+            email="crossculturalcenters@calstatela.edu"
             hours={hours}
           />
         }
