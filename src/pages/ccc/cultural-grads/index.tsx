@@ -180,6 +180,23 @@ const CardList = styled.div`
   gap: ${Spaces.xl};
 `;
 
+const CCC_EMAIL = 'crossculturalcenters@calstatela.edu';
+
+/* FAQ answers are plain strings in cgc-data.json, so an address in one would
+   otherwise render as dead text. The capture group keeps each match in
+   split()'s output at the odd indices. */
+const EMAIL_PATTERN = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g;
+const linkifyEmails = (text: string) =>
+  text.split(EMAIL_PATTERN).map((part, i) =>
+    i % 2 === 1 ? (
+      <a key={part + i} href={`mailto:${part}`}>
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+
 const slideshowImages = CulturalGradsData['header-images'];
 const cards = CulturalGradsData['info-cards'];
 const questions = CulturalGradsData['questions'];
@@ -209,6 +226,7 @@ const structuredData = {
       '@type': 'Organization',
       name: 'The University Student Union Cross Cultural Centers',
       url: pageUrl,
+      email: CCC_EMAIL,
       parentOrganization: {
         '@type': 'Organization',
         name: 'University-Student Union at Cal State LA',
@@ -408,11 +426,11 @@ export default function CulturalGrads() {
                 {Array.isArray(faq.answer) ? (
                   <ul>
                     {faq.answer.map((answerLine) => (
-                      <li key={answerLine}>{answerLine}</li>
+                      <li key={answerLine}>{linkifyEmails(answerLine)}</li>
                     ))}
                   </ul>
                 ) : (
-                  faq.answer
+                  linkifyEmails(faq.answer)
                 )}
               </Typography>
             </Expandable>
