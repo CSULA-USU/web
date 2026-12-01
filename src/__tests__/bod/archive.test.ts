@@ -72,7 +72,10 @@ describe('PATCH /api/bod/archive', () => {
     await handler(req, res);
 
     expect(res.statusCode).toBe(200);
-    expect(res._getJSONData()).toEqual({ archived: 2 });
+    expect(res._getJSONData()).toEqual({
+      archived: 2,
+      documents: [{ id: '1' }, { id: '2' }],
+    });
   });
 
   it('returns 200 with zero when no documents archived', async () => {
@@ -98,7 +101,7 @@ describe('PATCH /api/bod/archive', () => {
     await handler(req, res);
 
     expect(res.statusCode).toBe(200);
-    expect(res._getJSONData()).toEqual({ archived: 0 });
+    expect(res._getJSONData()).toEqual({ archived: 0, documents: [] });
   });
 
   it('returns 500 when database update fails', async () => {

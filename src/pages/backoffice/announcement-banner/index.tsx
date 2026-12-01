@@ -10,7 +10,7 @@ import {
 } from 'components';
 import { useState, useCallback, useEffect } from 'react';
 import type { AnnouncementBannerType } from 'types/AnnouncementBanner';
-import { getLatestAnnouncementBanner } from 'api/announcementBanner';
+import { supabaseAdmin } from 'lib/supabaseAdmin';
 import { getServerSession } from 'next-auth';
 import { getCurrentBackofficeUserByEmail } from 'lib/backoffice/currentUser';
 import { hasPolicy } from 'lib/backoffice/permissions';
@@ -256,6 +256,14 @@ export async function getServerSideProps(ctx: any) {
     };
   }
 
-  const initialBanner = await getLatestAnnouncementBanner();
+  // Server client: the public one only sees a banner while it is live, so a hidden banner would
+  // vanish from its own editor. Only reachable after the edit-policy check above.
+  const { data: initialBanner, error: bannerError } = await supabaseAdmin
+    .from('announcement_banners')
+    .select('id, text, is_visible, link_text, href')
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (bannerError) throw new Error(bannerError.message);
   return { props: { initialBanner } };
 }
