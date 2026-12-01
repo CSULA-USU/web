@@ -1,85 +1,37 @@
 // Next.js API route support: https://nextjs.org/docs/api-routes/introduction
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { supabase } from 'lib/supabase';
-import { SupaSection } from 'types';
+import { supabaseAdmin } from 'lib/supabaseAdmin';
 
-type SplitSections = {
-  toDelete: number[];
-  toUpdate: SupaSection[];
-};
-
+/**
+ * Public read of a page's sections.
+ *
+ * Writes are deliberately disabled. POST (save/reorder/delete) and DELETE had no authorization
+ * check, and the public client cannot write these tables under RLS anyway. No backoffice
+ * permission covers page content (see lib/backoffice/permissionRegistry.ts), and the
+ * editor's only save call is commented out (modules/EditDrawer), so rather than guess at who should
+ * be allowed, nobody is. Re-enabling means registering a permission and checking it here with
+ * requireBackofficePolicyV2 before touching supabaseAdmin.
+ *
+ * Reads go through the server client because `pages` and `sections` have no anon policy; the
+ * column list is explicit so a future private column is not published by default.
+ */
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<any>,
 ) {
-  switch (req.method) {
-    case 'POST': {
-      const { toDelete, toUpdate } = req.body.reduce(
-        (acc: SplitSections, section: SupaSection) => {
-          if (section.stagedDelete) {
-            return section.id
-              ? { ...acc, toDelete: [...acc.toDelete, section.id] }
-              : acc;
-          } else {
-            delete section.stagedDelete;
-            return { ...acc, toUpdate: [...acc.toUpdate, section] };
-          }
-        },
-        { toDelete: [], toUpdate: [] },
-      );
-
-      // Process inserts/updates
-      const responses = await Promise.all(
-        toUpdate.map(async (section: SupaSection, order: number) => {
-          const record = { ...section, order };
-          if (section.id) {
-            return await supabase.from('sections').upsert(record);
-          } else {
-            return await supabase.from('sections').insert(record);
-          }
-        }),
-      );
-
-      // Process deletes
-      if (toDelete.length > 0) {
-        responses.push(
-          await supabase.from('sections').delete().in('id', toDelete),
-        );
-      }
-
-      const hasErrors = responses.some((r) => r.error);
-      if (hasErrors) {
-        return res.status(500).json(responses.filter((r) => r.error));
-      }
-
-      return res.status(200).json({ message: 'success' });
-    }
-
-    case 'DELETE': {
-      const { error: deleteError } = await supabase
-        .from('sections')
-        .delete()
-        .eq('id', req.body.id);
-
-      if (deleteError) {
-        return res.status(500).json(deleteError);
-      } else {
-        return res.status(200).json({ message: 'success' });
-      }
-    }
-
-    default: {
-      const { data: sections, error: getError } = await supabase
-        .from('pages')
-        .select('id, slug, sections(id, page_id, name, order, data)')
-        .eq('slug', req.query.slug)
-        .order('order', { foreignTable: 'sections', ascending: true });
-
-      if (getError) {
-        return res.status(500).json(getError);
-      } else {
-        return res.status(200).json(sections?.[0]);
-      }
-    }
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', ['GET']);
+    return res.status(405).json({ error: 'Method not allowed' });
   }
+
+  const { data: sections, error: getError } = await supabaseAdmin
+    .from('pages')
+    .select('id, slug, sections(id, page_id, name, order, data)')
+    .eq('slug', req.query.slug)
+    .order('order', { foreignTable: 'sections', ascending: true });
+
+  if (getError) {
+    return res.status(500).json({ error: 'Failed to load sections' });
+  }
+  return res.status(200).json(sections?.[0]);
 }
