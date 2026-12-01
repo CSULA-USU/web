@@ -1,7 +1,14 @@
 import Head from 'next/head';
 import { useState, useRef, ChangeEvent, FormEvent } from 'react';
 import styled from 'styled-components';
-import { FontSizes, Spaces } from 'theme';
+import {
+  FaBuilding,
+  FaEnvelope,
+  FaLocationDot,
+  FaMessage,
+  FaPhone,
+} from 'react-icons/fa6';
+import { Colors, FontSizes, Radii, Spaces } from 'theme';
 import {
   Button,
   FluidContainer,
@@ -42,18 +49,89 @@ const Card = styled.div<{ color?: string; shadow?: boolean }>`
   box-shadow: ${(p) => (p.shadow ? '0 2px 8px rgba(0,0,0,.1)' : 'none')};
 `;
 
-const ContactContainer = styled.div`
-  width: 100%;
-  max-width: 420px;
-`;
+/* Sorted once here so the rendered order cannot drift from the data file's.
+   Explicit locale: this runs on server and client, and a collation
+   difference between them would be a hydration mismatch. */
+const SORTED_CONTACTS = [...contacts].sort((a, b) =>
+  a.office.localeCompare(b.office, 'en'),
+);
 
-const ContactItem = styled.div`
+const CardHeading = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${Spaces.sm};
   margin-bottom: ${Spaces.lg};
 `;
 
+/* Black glyph on the primary yellow: the one pairing the brand allows on
+   that fill, and it clears contrast comfortably. */
+const IconBadge = styled.span<{ $size: string }>`
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: ${(p) => p.$size};
+  height: ${(p) => p.$size};
+  border-radius: ${Radii.circle};
+  background: ${Colors.primary};
+  color: ${Colors.black};
+`;
+
 const Address = styled.address`
+  display: flex;
+  align-items: flex-start;
+  gap: ${Spaces.md};
   font-style: normal;
-  margin-top: ${Spaces.lg};
+`;
+
+const DepartmentList = styled.ul`
+  list-style: none;
+  margin: 0;
+  padding: 0;
+`;
+
+const DepartmentRow = styled.li`
+  padding: ${Spaces.md} 0;
+  border-top: 1px solid ${Colors.greyLighter};
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+`;
+
+/* Underlined at rest so the addresses read as links before a pointer finds
+   them; on hover the pill fills rather than recoloring, per the site's hover
+   rule. The negative margin cancels the padding so text stays aligned with the
+   department name above it. */
+const ContactLink = styled.a`
+  display: inline-flex;
+  align-items: center;
+  gap: ${Spaces.sm};
+  margin: 0 -${Spaces.sm};
+  padding: ${Spaces.xs} ${Spaces.sm};
+  border-radius: ${Radii.control};
+  color: ${Colors.black};
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  svg {
+    flex-shrink: 0;
+    color: ${Colors.greyMid};
+    transition: color 0.15s ease;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background-color: ${Colors.primary};
+    color: ${Colors.black};
+  }
+
+  &:hover svg,
+  &:focus-visible svg {
+    color: ${Colors.black};
+  }
 `;
 
 const FormGroup = styled.div`
@@ -291,39 +369,68 @@ export default function Contact() {
         backgroundColor="greyLightest"
       >
         <ContactGrid as="div">
-          <Card as="aside" color="greyLighter">
-            <Typography weight="700" as="h2">
-              University&ndash;Student Union
-            </Typography>
+          <Card as="aside" shadow>
+            <CardHeading>
+              <IconBadge $size="40px">
+                <FaBuilding size={18} aria-hidden />
+              </IconBadge>
+              <Typography weight="700" as="h2" margin="0">
+                University&ndash;Student Union
+              </Typography>
+            </CardHeading>
             <Address>
-              <Typography as="p">5154 State University Dr</Typography>
-              <Typography as="p">Los Angeles, CA 90032</Typography>
+              <IconBadge $size="32px">
+                <FaLocationDot size={14} aria-hidden />
+              </IconBadge>
+              <div>
+                <Typography as="p">5154 State University Dr</Typography>
+                <Typography as="p">Los Angeles, CA 90032</Typography>
+              </div>
             </Address>
 
-            <ContactContainer style={{ marginTop: Spaces.xl }}>
-              {contacts.map((c) => (
-                <ContactItem key={c.office}>
-                  <Typography weight="700">{c.office}</Typography>
-                  {c.tel.map((t, i) => (
-                    <Typography as="p" key={`${c.office}-${i}`}>
-                      <a href={`tel:${t.replace(/\D/g, '')}`}>{t}</a>
-                      <br></br>
-                      {c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
+            <Typography
+              weight="700"
+              as="h3"
+              margin={`${Spaces.xl} 0 ${Spaces.sm}`}
+            >
+              Departments
+            </Typography>
+            <DepartmentList>
+              {SORTED_CONTACTS.map((c) => (
+                <DepartmentRow key={c.office}>
+                  <Typography weight="700" margin={`0 0 ${Spaces.xs}`}>
+                    {c.office}
+                  </Typography>
+                  {c.tel.map((t) => (
+                    <Typography as="p" key={t}>
+                      <ContactLink href={`tel:${t.replace(/\D/g, '')}`}>
+                        <FaPhone size={12} aria-hidden />
+                        {t}
+                      </ContactLink>
                     </Typography>
                   ))}
-                </ContactItem>
+                  {c.email && (
+                    <Typography as="p">
+                      <ContactLink href={`mailto:${c.email}`}>
+                        <FaEnvelope size={12} aria-hidden />
+                        {c.email}
+                      </ContactLink>
+                    </Typography>
+                  )}
+                </DepartmentRow>
               ))}
-            </ContactContainer>
+            </DepartmentList>
           </Card>
 
           <Card as="section" shadow>
-            <Typography
-              weight="700"
-              as="h2"
-              style={{ marginBottom: Spaces.lg }}
-            >
-              Give Us Your Feedback
-            </Typography>
+            <CardHeading>
+              <IconBadge $size="40px">
+                <FaMessage size={16} aria-hidden />
+              </IconBadge>
+              <Typography weight="700" as="h2" margin="0">
+                Give Us Your Feedback
+              </Typography>
+            </CardHeading>
 
             {/* Turnstile loads on the form's first focus, not with the page,
                 so a visitor who only reads the page never contacts
