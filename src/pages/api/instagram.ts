@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { Departments } from 'types';
-import { supabase } from 'lib/supabase';
+import { supabaseAdmin } from 'lib/supabaseAdmin';
 
 export default async function handler(
   req: NextApiRequest,
@@ -17,7 +17,11 @@ export default async function handler(
   let IG_TOKEN_CLSRC = '';
   let IG_TOKEN_PASRC = '';
   let IG_TOKEN_GSRC = '';
-  let { data } = await supabase.from('instagram_tokens').select();
+  // Server client: instagram_tokens has no anon policy, and must not get one; the tokens are
+  // account credentials. They are used here and never returned.
+  let { data } = await supabaseAdmin
+    .from('instagram_tokens')
+    .select('name, token');
 
   data?.map((item: any) => {
     switch (item.name) {

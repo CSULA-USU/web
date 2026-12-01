@@ -22,10 +22,14 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     .update({ is_archived: true })
     .eq('category', category)
     .neq('is_download_all', true)
-    .select('id');
+    .select('id, title, url, date, category, fy, is_archived, is_download_all');
 
   if (error) return res.status(500).json({ error: error.message });
-  return res.status(200).json({ archived: data?.length ?? 0 });
+  // `documents` is what archiveMeetingDocument in services returned back when it wrote directly;
+  // `archived` stays for anything that only wants the count.
+  return res
+    .status(200)
+    .json({ archived: data?.length ?? 0, documents: data ?? [] });
 }
 
 export default handler;

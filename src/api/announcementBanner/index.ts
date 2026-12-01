@@ -1,22 +1,12 @@
 import { supabase } from 'lib/supabase';
 import type { AnnouncementBannerType } from 'types/AnnouncementBanner';
 
-const stripUndefined = <T extends Record<string, any>>(obj: T) =>
-  Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
-
-export const getLatestAnnouncementBanner =
-  async (): Promise<AnnouncementBannerType | null> => {
-    const { data, error } = await supabase
-      .from('announcement_banners')
-      .select('id, text, is_visible, link_text, href')
-      .order('updated_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (error) throw new Error(error.message);
-    return (data ?? null) as AnnouncementBannerType | null;
-  };
-
+/**
+ * The live banner, read in the browser as `anon`; the table's RLS policy returns only a live row.
+ *
+ * Nothing else belongs in this module: it ships to every visitor. The admin page reads with the
+ * server client in its getServerSideProps, and writes go through /api/announcementBanner/update.
+ */
 export const getVisibleAnnouncementBanner =
   async (): Promise<AnnouncementBannerType | null> => {
     const { data, error } = await supabase
@@ -30,20 +20,3 @@ export const getVisibleAnnouncementBanner =
     if (error) throw new Error(error.message);
     return (data ?? null) as AnnouncementBannerType | null;
   };
-
-export const updateAnnouncementBanner = async (
-  id: string,
-  updates: Partial<AnnouncementBannerType>,
-): Promise<AnnouncementBannerType> => {
-  const payload = stripUndefined(updates);
-
-  const { data, error } = await supabase
-    .from('announcement_banners')
-    .update(payload)
-    .eq('id', id)
-    .select('id, text, is_visible, link_text, href')
-    .single();
-
-  if (error) throw new Error(error.message);
-  return data as AnnouncementBannerType;
-};

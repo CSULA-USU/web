@@ -1,4 +1,9 @@
 const { withNextVideo } = require('next-video/process');
+const { assertPublicSupabaseEnv } = require('./src/lib/supabasePublicKey');
+
+// Fails `next build` and `next dev` before anything is bundled if a privileged Supabase key sits in
+// a NEXT_PUBLIC_* variable, which would ship it to every visitor. See src/lib/supabasePublicKey.js.
+assertPublicSupabaseEnv(process.env);
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

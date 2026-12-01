@@ -1,10 +1,12 @@
 import { supabase } from 'lib/supabase';
-import { normalizeDateISO } from 'utils/dates';
 import type { Document, Category, GetDocsOptions } from 'types/Backoffice';
 
 /**
  * Fetch meeting documents with optional filters.
- * Defaults to newest first (date desc). Public pages can call this safely (anon client + RLS select).
+ * Defaults to newest first (date desc). Runs in the browser as `anon`, so it depends on the
+ * "Public can read meeting documents" policy in
+ * supabase/migrations/20261201012241_meeting_documents_public_read.sql.
+ * Writes are not here: they go through the protected /api/bod/* routes (see services).
  */
 export const getMeetingDocuments = async (
   opts: GetDocsOptions = {},
@@ -63,132 +65,4 @@ export const getDownloadAllDoc = async (
   }
 
   return data as Document | null;
-};
-
-export const createMeetingDocument = async (doc: Omit<Document, 'id'>) => {
-  const willBeCalendar = doc.category === 'Calendar';
-  const willBeDownloadAll = doc.is_download_all === true;
-
-  let nextDate: string | null | undefined;
-
-  if (willBeCalendar || willBeDownloadAll) {
-    nextDate = null;
-  } else if ('date' in doc) {
-    const raw = doc.date as unknown as string | null | undefined;
-    if (raw == null || raw === '') {
-      nextDate = null;
-    } else {
-      nextDate = normalizeDateISO(raw) || null;
-    }
-  } else {
-    nextDate = undefined;
-  }
-
-  if (!doc.url?.endsWith('raw=1') && doc.url?.includes('.pdf')) {
-    doc.url = doc.url.replace(/dl=0$/, 'raw=1');
-    doc.url = doc.url.replace(/dl=1$/, 'raw=1');
-  }
-
-  if (doc.url?.includes('.docx')) {
-    doc.url = doc.url.replace(/raw=1$/, '');
-    doc.url = doc.url.replace(/dl=0$/, '');
-    doc.url = doc.url.replace(/dl=1$/, '');
-  }
-
-  if (!doc.url?.endsWith('dl=1') && doc.url?.includes('.zip')) {
-    doc.url = doc.url.replace(/dl=0$/, 'dl=1');
-    doc.url = doc.url.replace(/raw=1$/, 'dl=1');
-  }
-
-  const payload = {
-    ...doc,
-    ...(nextDate !== undefined ? { date: nextDate } : {}),
-  };
-
-  const { data, error } = await supabase
-    .from('meeting_documents')
-    .insert(payload)
-    .select()
-    .single();
-
-  if (error) throw error;
-  return data as Document;
-};
-
-export const updateMeetingDocument = async (
-  id: string,
-  updates: Partial<Document>,
-) => {
-  const willBeCalendar = updates.category === 'Calendar';
-  const willBeDownloadAll = updates.is_download_all === true;
-
-  let nextDate: string | null | undefined;
-
-  if (willBeCalendar || willBeDownloadAll) {
-    nextDate = null;
-  } else if ('date' in updates) {
-    const raw = updates.date as unknown as string | null | undefined;
-    if (raw == null || raw === '') {
-      nextDate = null;
-    } else {
-      nextDate = normalizeDateISO(raw) || null;
-    }
-  } else {
-    nextDate = undefined;
-  }
-
-  if (!updates.url?.endsWith('raw=1') && updates.url?.includes('.pdf')) {
-    updates.url = updates.url.replace(/dl=0$/, 'raw=1');
-    updates.url = updates.url.replace(/dl=1$/, 'raw=1');
-  }
-
-  if (updates.url?.includes('.docx')) {
-    updates.url = updates.url.replace(/raw=1$/, '');
-    updates.url = updates.url.replace(/dl=0$/, '');
-    updates.url = updates.url.replace(/dl=1$/, '');
-  }
-
-  if (!updates.url?.endsWith('dl=1') && updates.url?.includes('.zip')) {
-    updates.url = updates.url.replace(/dl=0$/, 'dl=1');
-    updates.url = updates.url.replace(/raw=1$/, 'dl=1');
-  }
-
-  const payload = {
-    ...updates,
-    ...(nextDate !== undefined ? { date: nextDate } : {}),
-  };
-
-  const { data, error } = await supabase
-    .from('meeting_documents')
-    .update(payload)
-    .eq('id', id)
-    .select()
-    .single();
-
-  if (error) throw error;
-  return data as Document;
-};
-
-export const archiveMeetingDocument = async (category: Category) => {
-  const payload = {
-    is_archived: true,
-  };
-
-  const { data, error } = await supabase
-    .from('meeting_documents')
-    .update(payload)
-    .eq('category', category)
-    .neq('is_download_all', true)
-    .select();
-
-  if (error) throw error;
-  return data;
-};
-
-export const deleteMeetingDocument = async (id: string) => {
-  const { error } = await supabase
-    .from('meeting_documents')
-    .delete()
-    .eq('id', id);
-  if (error) throw error;
 };
