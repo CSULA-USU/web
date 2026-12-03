@@ -50,13 +50,27 @@ export const getMonth = (
   format: 'numeric' | '2-digit' | 'long' | 'short' | 'narrow' = 'long',
 ) => pacificParts(utc, { month: format }).month ?? '';
 
+/** Day of the month, "5". A string, so an unparseable date renders blank rather than "NaN". */
 export const getDay = (utc: string) =>
-  Number(pacificParts(utc, { day: 'numeric' }).day);
+  pacificParts(utc, { day: 'numeric' }).day ?? '';
+
+export const getWeekday = (
+  utc: string,
+  format: 'long' | 'short' | 'narrow' = 'long',
+) => pacificParts(utc, { weekday: format }).weekday ?? '';
 
 export const getYear = (
   utc: string,
   format: 'numeric' | '2-digit' = 'numeric',
 ) => pacificParts(utc, { year: format }).year ?? '';
+
+/**
+ * The current year on campus. Use this rather than `new Date().getFullYear()`, which reads the
+ * server's clock (UTC on Vercel) and then the visitor's: on New Year's Eve the two disagree for
+ * hours, and the page hydrates with a mismatch.
+ */
+export const getCurrentPacificYear = () =>
+  Number(getPacificDateKey(Date.now()).slice(0, 4));
 
 /** "2026-12-05": the Pacific calendar day an instant falls on, for same-day comparisons. */
 export const getPacificDateKey = (instant: number) => {

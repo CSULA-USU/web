@@ -10,6 +10,7 @@ import { FluidContainer, Typography } from 'components';
 import { ButtonCluster } from 'modules';
 import { useBreakpoint } from 'hooks';
 import { Colors } from 'theme';
+import { getPacificDateKey } from 'utils/timehelpers';
 import meetingSchedule from 'data/bod-meeting-schedule.json';
 
 interface Meeting {
@@ -113,9 +114,27 @@ const _groupMeetingsByMonth = (
   }, {});
 };
 
+/**
+ * "August 14, 2026" as "2026-08-14". The data holds plain calendar dates with no time or zone;
+ * `new Date` reads them as local midnight, so the local getters give the same date back anywhere.
+ */
+const toMeetingDateKey = (date: string): string | null => {
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(
+    parsed.getDate(),
+  )}`;
+};
+
+// A meeting stays listed through its whole day on campus. Comparing against `new Date()` dropped
+// it at the midnight that starts its day, and on the server (UTC) at 5 PM the evening before.
 const filterPastMeetings = (meetings: Meeting[]): Meeting[] => {
-  const currentDate = new Date();
-  return meetings.filter((meeting) => new Date(meeting.date) >= currentDate);
+  const today = getPacificDateKey(Date.now());
+  return meetings.filter((meeting) => {
+    const meetingDay = toMeetingDateKey(meeting.date);
+    return meetingDay !== null && meetingDay >= today;
+  });
 };
 
 const filteredMeetings = filterPastMeetings(meetingSchedule);

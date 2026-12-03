@@ -1,8 +1,10 @@
 import {
+  getCurrentPacificYear,
   getDay,
   getMonth,
   getPacificDateKey,
   getTime,
+  getWeekday,
   getYear,
 } from 'utils/timehelpers';
 
@@ -18,7 +20,9 @@ describe('event times are campus (Pacific) time for every viewer', () => {
     // 11:30 PM on Dec 5 in Los Angeles is already Dec 6 in UTC and New York.
     const lateShow = '2026-12-06T07:30:00Z';
     expect(getTime(lateShow)).toBe('11:30 PM');
-    expect(getDay(lateShow)).toBe(5);
+    expect(getDay(lateShow)).toBe('5');
+    expect(getWeekday(lateShow)).toBe('Saturday');
+    expect(getWeekday(lateShow, 'short')).toBe('Sat');
     expect(getMonth(lateShow)).toBe('December');
     expect(getMonth(lateShow, 'short')).toBe('Dec');
   });
@@ -44,6 +48,22 @@ describe('event times are campus (Pacific) time for every viewer', () => {
     expect(getTime('')).toBe('');
     expect(getMonth('not a date')).toBe('');
     expect(getYear('not a date')).toBe('');
-    expect(getDay('not a date')).toBeNaN();
+    expect(getDay('not a date')).toBe('');
+    expect(getWeekday('not a date')).toBe('');
+  });
+});
+
+describe('getCurrentPacificYear', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('is still the old year on campus at 9 PM on New Year’s Eve', () => {
+    // Already 2027 in UTC (the server's clock) and in New York (the test's).
+    jest.useFakeTimers().setSystemTime(new Date('2027-01-01T05:00:00Z'));
+    expect(getCurrentPacificYear()).toBe(2026);
+  });
+
+  it('turns over at midnight in Los Angeles', () => {
+    jest.useFakeTimers().setSystemTime(new Date('2027-01-01T08:00:00Z'));
+    expect(getCurrentPacificYear()).toBe(2027);
   });
 });

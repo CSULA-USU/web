@@ -5,7 +5,13 @@ import { CampusGroupsEvent } from 'types';
 import { Image } from 'components';
 import { ABBREVIATED_ORGS } from 'utils/constants';
 import { formatEventLocation, getEventFlyerUrl } from 'utils/eventUtils';
-import { getDay, getMonth, getTime, getYear } from 'utils/timehelpers';
+import {
+  getDay,
+  getMonth,
+  getTime,
+  getWeekday,
+  getYear,
+} from 'utils/timehelpers';
 
 export interface SplitEventCardProps {
   event: CampusGroupsEvent;
@@ -135,15 +141,6 @@ const LearnMoreButton = styled.button`
 
 export const SplitEventCard = ({ event, onClick }: SplitEventCardProps) => {
   if (!event) return null;
-  const daysOfWeek = [
-    'Sunday',
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-  ];
   const { group, title, eventLocation, eventStartDateTime, eventEndDateTime } =
     event;
   /* The coordinator's upload where there is one, so a square flyer arrives
@@ -156,7 +153,7 @@ export const SplitEventCard = ({ event, onClick }: SplitEventCardProps) => {
   const month = getMonth(eventStartDateTime);
   const day = getDay(eventStartDateTime);
   const year = getYear(eventStartDateTime);
-  const dayOfTheWeek = daysOfWeek[new Date(eventStartDateTime).getDay()];
+  const dayOfTheWeek = getWeekday(eventStartDateTime);
 
   return (
     <Card onClick={onClick}>
