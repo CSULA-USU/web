@@ -567,7 +567,7 @@ export default function Music() {
     <Page>
       <PageMeta
         title="mU-SUsic | Graffix"
-        description={PAGE_DESCRIPTION}
+        description="Explore the University-Student Union (U-SU) through songs inspired by its departments and created in collaboration with their staff."
         path="/graffix/web-team/music"
       />
       <MusicSection $ambiance={isAmbianceOn} aria-labelledby="music-title">
