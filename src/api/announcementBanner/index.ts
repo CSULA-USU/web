@@ -1,22 +1,33 @@
 import { supabase } from 'lib/supabase';
-import type { AnnouncementBannerType } from 'types/AnnouncementBanner';
+import type { PublicAnnouncementBannerType } from 'types/AnnouncementBanner';
+
+export interface PublicAnnouncementBannerResult {
+  banner: PublicAnnouncementBannerType | null;
+  /** Delay until a scheduled start or end changes what the public sees; null when none is pending. */
+  nextChangeInMs: number | null;
+}
 
 /**
- * The live banner, read in the browser as `anon`; the table's RLS policy returns only a live row.
+ * The live banner, decided in Postgres against the database clock, so a wrong clock in the
+ * browser can neither show a banner early nor keep it up late. A banner scheduled for later never
+ * reaches the browser before its start; only the delay until then does.
  *
- * Nothing else belongs in this module: it ships to every visitor. The admin page reads with the
- * server client in its getServerSideProps, and writes go through /api/announcementBanner/update.
+ * The admin page reads through `lib/announcementBanner/admin` instead. This module ships to every
+ * visitor and must not import the service-role client.
  */
-export const getVisibleAnnouncementBanner =
-  async (): Promise<AnnouncementBannerType | null> => {
-    const { data, error } = await supabase
-      .from('announcement_banners')
-      .select('id, text, is_visible, link_text, href')
-      .eq('is_visible', true)
-      .order('updated_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+export const getPublicAnnouncementBanner =
+  async (): Promise<PublicAnnouncementBannerResult> => {
+    const { data, error } = await supabase.rpc(
+      'get_public_announcement_banner',
+    );
 
     if (error) throw new Error(error.message);
-    return (data ?? null) as AnnouncementBannerType | null;
+    const result = (data ?? {}) as {
+      banner?: PublicAnnouncementBannerType | null;
+      next_change_in_ms?: number | null;
+    };
+    return {
+      banner: result.banner ?? null,
+      nextChangeInMs: result.next_change_in_ms ?? null,
+    };
   };

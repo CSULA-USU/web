@@ -2,6 +2,15 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Security and privacy documentation
+
+Read and follow [Security and privacy findings stay private](AGENTS.md#security-and-privacy-findings-stay-private)
+before producing audit notes, documentation, comments, commit messages, or PR text.
+Keep sensitive findings in the conversation. Do not create a report file without
+the user's request and a verified private destination, or publish a summary
+without explicit approval of its exact sanitized text. This also applies after
+a fix and to cookie/privacy audits; credentials are not the only sensitive content.
+
 ## Project Overview
 
 This is the official website for the Cal State LA University-Student Union (U-SU) — a student-facing portal for programs, events, services, and campus resources. Built with Next.js 16 (Pages Router, webpack — see `next.config.js` before switching to Turbopack) and deployed on Vercel.
