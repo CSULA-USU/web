@@ -1,14 +1,4 @@
 /** @jest-environment jsdom */
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  cleanup,
-} from '@testing-library/react';
-import type { ReactNode } from 'react';
-import Music from 'pages/graffix/web-team/music';
-
 jest.mock('modules', () => ({
   Page: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
@@ -27,6 +17,16 @@ jest.mock('components', () => {
     ),
   };
 });
+
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  cleanup,
+} from '@testing-library/react';
+import type { ReactNode } from 'react';
+import Music from 'pages/graffix/web-team/music';
 
 const click = async (button: HTMLElement) => {
   await act(async () => {
@@ -88,7 +88,7 @@ it('switches to the selected song lyrics without interrupting playback', async (
   await click(screen.getByRole('button', { name: 'Next song' }));
   expect(lyricsTab.getAttribute('aria-selected')).toBe('true');
   expect(document.querySelector('article:not([hidden]) h2')?.textContent).toBe(
-    'Board Room Hootenanny',
+    "Movin' the Union (Remix)",
   );
   await click(screen.getByRole('tab', { name: 'Tracks' }));
   expect((document.querySelector('audio') as HTMLAudioElement).paused).toBe(
@@ -119,25 +119,115 @@ it('plays each shuffled song once and goes back through that order', async () =>
 it('wraps the album, repeats one song, permits manual skips, and stops with repeat off', async () => {
   render(<Music />);
   await click(
-    screen.getByRole('button', { name: 'Play Ready, Get Set, U-SET!' }),
+    screen.getByRole('button', { name: "Play Movin' the Union (Remix)" }),
   );
   await click(screen.getByRole('button', { name: /Repeat off\. Switch/ }));
   await endSong();
-  expect(currentTitle()).toBe('Admin Lo-Fi [lo-fi beats to work to]');
+  expect(currentTitle()).toBe('Ready, Get Set, U-SET!');
   await click(screen.getByRole('button', { name: /Repeat album\. Switch/ }));
   document.querySelector('audio')!.currentTime = 20;
   await endSong();
-  expect(currentTitle()).toBe('Admin Lo-Fi [lo-fi beats to work to]');
+  expect(currentTitle()).toBe('Ready, Get Set, U-SET!');
   expect(document.querySelector('audio')!.currentTime).toBe(0);
   await click(screen.getByRole('button', { name: 'Next song' }));
-  expect(currentTitle()).toBe('ArT aTtaCk');
+  expect(currentTitle()).toBe('Ops Got It Locked (Radio Version)');
   await click(screen.getByRole('button', { name: /Repeat song\. Switch/ }));
   await click(
-    screen.getByRole('button', { name: 'Play Ready, Get Set, U-SET!' }),
+    screen.getByRole('button', { name: "Play Movin' the Union (Remix)" }),
   );
   const calls = (HTMLMediaElement.prototype.play as jest.Mock).mock.calls
     .length;
   await endSong();
-  expect(currentTitle()).toBe('Ready, Get Set, U-SET!');
+  expect(currentTitle()).toBe("Movin' the Union (Remix)");
   expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(calls);
+});
+
+describe('ambiance artwork transitions', () => {
+  let images: HTMLImageElement[];
+  const originalMatchMedia = Object.getOwnPropertyDescriptor(
+    window,
+    'matchMedia',
+  );
+  const backgrounds = () =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>(
+        'section[aria-labelledby="music-title"] > [aria-hidden="true"] > div',
+      ),
+    ).map((layer) => layer.style.backgroundImage);
+  const loadPendingImage = async () => {
+    const pending = images.findLast((image) => image.onload !== null);
+    expect(pending).toBeDefined();
+    await act(async () => {
+      fireEvent.load(pending!);
+    });
+  };
+  const finishFade = () => act(() => jest.advanceTimersByTime(1000));
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    images = [];
+    jest.spyOn(window, 'Image').mockImplementation(() => {
+      const image = document.createElement('img');
+      image.decode = jest.fn().mockResolvedValue(undefined);
+      images.push(image);
+      return image;
+    });
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: jest.fn().mockReturnValue({ matches: false }),
+    });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    if (originalMatchMedia) {
+      Object.defineProperty(window, 'matchMedia', originalMatchMedia);
+    } else {
+      Reflect.deleteProperty(window, 'matchMedia');
+    }
+  });
+
+  it('keeps the old cover until the next is decoded, then fades over it', async () => {
+    render(<Music />);
+    const first = backgrounds()[0];
+    expect(first).toContain('ready-get-set');
+    await click(screen.getByRole('button', { name: 'Next song' }));
+    expect(backgrounds()).toEqual([first]);
+    await loadPendingImage();
+    expect(backgrounds()).toHaveLength(2);
+    expect(backgrounds()[0]).toBe(first);
+    const incoming = backgrounds()[1];
+    finishFade();
+    expect(backgrounds()).toEqual([incoming]);
+  });
+
+  it('ignores a stale load and follows the latest song after a running fade', async () => {
+    render(<Music />);
+    await click(screen.getByRole('button', { name: 'Next song' }));
+    const stale = images.findLast((image) => image.onload !== null)!;
+    await click(screen.getByRole('button', { name: 'Next song' }));
+    await act(async () => {
+      fireEvent.load(stale);
+    });
+    expect(backgrounds()).toHaveLength(1);
+    await loadPendingImage();
+    await click(screen.getByRole('button', { name: 'Next song' }));
+    expect(backgrounds()).toHaveLength(2);
+    finishFade();
+    await loadPendingImage();
+    finishFade();
+    expect(backgrounds()).toHaveLength(1);
+    expect(backgrounds()[0]).toContain('not-like-us-u');
+  });
+
+  it('switches decoded covers directly when reduced motion is requested', async () => {
+    jest
+      .mocked(window.matchMedia)
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    render(<Music />);
+    const first = backgrounds()[0];
+    await click(screen.getByRole('button', { name: 'Next song' }));
+    await loadPendingImage();
+    expect(backgrounds()).toHaveLength(1);
+    expect(backgrounds()[0]).not.toBe(first);
+  });
 });

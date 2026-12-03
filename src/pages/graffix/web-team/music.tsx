@@ -85,8 +85,6 @@ const AmbianceBackdrop = styled.div<{ $enabled: boolean }>`
   inset: -90px;
   z-index: 0;
   pointer-events: none;
-  background-size: cover;
-  background-position: center;
   filter: blur(72px) saturate(1.6);
   opacity: ${(p) => (p.$enabled ? 0.85 : 0)};
   transition: opacity 600ms ease;
@@ -94,6 +92,85 @@ const AmbianceBackdrop = styled.div<{ $enabled: boolean }>`
     transition: none;
   }
 `;
+const AMBIANCE_FADE_MS = 1000;
+const fadeArtwork = keyframes`
+  from { opacity: 0; }
+  to { opacity: 1; }
+`;
+const AmbianceArtwork = styled.div<{ $incoming?: boolean }>`
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  animation-name: ${(p) => (p.$incoming ? fadeArtwork : 'none')};
+  animation-duration: ${AMBIANCE_FADE_MS}ms;
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+function AmbianceBackground({
+  artworkUrl,
+  enabled,
+}: {
+  artworkUrl: string;
+  enabled: boolean;
+}) {
+  // Render the first cover on the server so ambiance does not wait for hydration.
+  const [layers, setLayers] = useState({ current: artworkUrl, incoming: '' });
+
+  useEffect(() => {
+    // Finish an ongoing fade before following the latest selection, so rapid skips never replace a partially visible image or show an unloaded cover.
+    if (!artworkUrl || artworkUrl === layers.current || layers.incoming) return;
+    let cancelled = false;
+    const image = new window.Image();
+    image.onload = async () => {
+      try {
+        if (image.decode) await image.decode();
+      } catch {
+        return;
+      }
+      if (cancelled) return;
+      if (
+        !layers.current ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        setLayers({ current: artworkUrl, incoming: '' });
+      } else {
+        setLayers({ current: layers.current, incoming: artworkUrl });
+      }
+    };
+    image.src = artworkUrl;
+    return () => {
+      cancelled = true;
+      image.onload = null;
+    };
+  }, [artworkUrl, layers]);
+
+  useEffect(() => {
+    if (!layers.incoming) return;
+    const timeout = window.setTimeout(() => {
+      setLayers({ current: layers.incoming, incoming: '' });
+    }, AMBIANCE_FADE_MS);
+    return () => window.clearTimeout(timeout);
+  }, [layers.incoming]);
+
+  return (
+    <AmbianceBackdrop aria-hidden="true" $enabled={enabled && !!artworkUrl}>
+      {[layers.current, layers.incoming].map((url, index) =>
+        url ? (
+          <AmbianceArtwork
+            key={index}
+            $incoming={index === 1}
+            style={{ backgroundImage: `url(${JSON.stringify(url)})` }}
+          />
+        ) : null,
+      )}
+    </AmbianceBackdrop>
+  );
+}
 const MusicInner = styled.div`
   position: relative;
   z-index: 2;
@@ -143,7 +220,6 @@ const PlayerGrid = styled.div`
   align-items: start;
   @media (max-width: 768px) {
     grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: 1fr;
   }
 `;
 const PlayerPanel = styled.section`
@@ -152,14 +228,6 @@ const PlayerPanel = styled.section`
   border: 1px solid ${Colors.greyLighter};
   border-radius: 16px;
   min-width: 0;
-  @media (max-width: 768px) {
-    display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
-    column-gap: 16px;
-    > p {
-      grid-column: 1 / -1;
-    }
-  }
 `;
 const Artwork = styled.div`
   width: 100%;
@@ -180,29 +248,20 @@ const Artwork = styled.div`
     height: 100%;
     object-fit: contain;
   }
-  @media (max-width: 768px) {
-    width: 64px;
-    height: 64px;
-    grid-column: 1;
-    grid-row: 1;
-    margin: 0;
-    svg {
-      width: 32px;
-      height: 32px;
-    }
-  }
 `;
 const scrollTitle = keyframes`
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 `;
 const TitleViewport = styled.h2`
+  min-width: 0;
   margin: 0;
   height: 1.4em;
   line-height: 1.4;
   font-size: 30px;
   font-weight: 700;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: hidden;
   white-space: nowrap;
   &:hover > div,
   &:focus-within > div {
@@ -216,9 +275,6 @@ const TitleViewport = styled.h2`
     overflow-x: auto;
   }
   @media (max-width: 768px) {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: center;
     font-size: 22px;
   }
 `;
@@ -256,7 +312,6 @@ function ScrollingSongTitle({ title }: { title: string }) {
       const width = text.getBoundingClientRect().width;
       setOverflowWidth(width > viewport.clientWidth + 1 ? width : 0);
     };
-    // Observe both: responsive widths and downloaded fonts can change overflow.
     const observer = new ResizeObserver(measure);
     observer.observe(viewport);
     observer.observe(text);
@@ -375,8 +430,21 @@ const TrackButton = styled.button<{ $selected: boolean }>`
   &:hover {
     background: ${Colors.primary};
   }
+  &&:focus-visible {
+    outline-offset: -4px;
+  }
   span {
     overflow-wrap: anywhere;
+  }
+  @media (max-width: 768px) {
+    height: 4.75rem;
+    min-height: 4.75rem;
+    padding: 12px;
+    span:nth-child(2) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 `;
 const TrackRow = styled.li<{ $selected: boolean }>`
@@ -414,7 +482,7 @@ const AlbumReader = styled.section`
     border-bottom: 4px solid transparent;
     cursor: pointer;
     &[aria-selected='true'] {
-      border-bottom-color: ${Colors.primary};
+      border-bottom-color: ${Colors.black};
     }
     &:hover {
       background: ${Colors.primary};
@@ -448,7 +516,17 @@ const AlbumReader = styled.section`
     line-height: 1.9;
   }
   @media (max-width: 768px) {
+    /* Stacked panels need independent heights: artwork can grow while the
+       reader keeps exactly four rows visible, including at larger text sizes. */
+    contain: none;
     padding: 20px;
+    .react-tabs {
+      height: auto;
+    }
+    .react-tabs__tab-panel {
+      flex: none;
+      height: calc(4 * 4.75rem);
+    }
   }
 `;
 
@@ -571,14 +649,9 @@ export default function Music() {
         path="/graffix/web-team/music"
       />
       <MusicSection $ambiance={isAmbianceOn} aria-labelledby="music-title">
-        <AmbianceBackdrop
-          aria-hidden="true"
-          $enabled={isAmbianceOn && !!ambianceArtworkUrl}
-          style={{
-            backgroundImage: ambianceArtworkUrl
-              ? `url(${JSON.stringify(ambianceArtworkUrl)})`
-              : 'none',
-          }}
+        <AmbianceBackground
+          enabled={isAmbianceOn}
+          artworkUrl={ambianceArtworkUrl}
         />
         <MusicInner>
           <AlbumHeader>
@@ -617,8 +690,6 @@ export default function Music() {
             <PlayerPanel aria-labelledby="now-playing-title">
               <Artwork>
                 {imageUrl && failedArtwork !== imageUrl ? (
-                  // Dropbox already serves optimized WebP files; use their direct URLs.
-                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={imageUrl}
                     alt={`Artwork for ${song.title}`}
@@ -774,6 +845,7 @@ export default function Music() {
                       >
                         <TrackButton
                           type="button"
+                          title={track.title}
                           $selected={index === selectedIndex}
                           aria-current={
                             index === selectedIndex ? 'true' : undefined
