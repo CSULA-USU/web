@@ -1,10 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { supabase } from 'lib/supabase';
+import { supabaseAdmin } from 'lib/supabaseAdmin';
 
+// Server client for both the read and the write: instagram_tokens holds account credentials and
+// has no anon policy. Only the CRON_SECRET check below stands between the public and this route.
 async function fetchToken(name: string) {
-  let { data } = await supabase
+  let { data } = await supabaseAdmin
     .from('instagram_tokens')
-    .select()
+    .select('name, token')
     .eq('name', name);
   return data;
 }
@@ -24,11 +26,12 @@ async function refreshToken(token: string) {
 
 async function updateSupabase(name: string, refreshedToken: any) {
   if (!refreshedToken) return; // prevent failed refreshes from updating supabase
-  let { data } = await supabase
+  // `select('name')`, not the whole row: nothing reads the result, and the row holds the token.
+  let { data } = await supabaseAdmin
     .from('instagram_tokens')
     .update({ token: refreshedToken, created_at: new Date() })
     .eq('name', name)
-    .select();
+    .select('name');
   return data;
 }
 

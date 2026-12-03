@@ -1,16 +1,25 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createRequest, createResponse } from 'node-mocks-http';
 
+// Tokens are credentials with no anon policy: the route must read them with the server client.
+// The public client is mocked to fail loudly if the route ever reaches for it again.
+jest.mock('lib/supabaseAdmin', () => ({
+  supabaseAdmin: {
+    from: jest.fn(),
+  },
+}));
 jest.mock('lib/supabase', () => ({
   supabase: {
-    from: jest.fn(),
+    from: jest.fn(() => {
+      throw new Error('public client used for instagram_tokens');
+    }),
   },
 }));
 
 import handler from 'pages/api/instagram';
-import { supabase } from 'lib/supabase';
+import { supabaseAdmin } from 'lib/supabaseAdmin';
 
-const mockFrom = supabase.from as jest.Mock;
+const mockFrom = supabaseAdmin.from as jest.Mock;
 
 const TOKEN_NAMES = [
   'IG_TOKEN_USU',
@@ -129,5 +138,22 @@ describe('GET /api/instagram', () => {
       'One or more Instagram auth tokens may be missing',
     );
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('instagram token access', () => {
+  it('reads only token names and values, through the server client', async () => {
+    mockTokens();
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: async () => FEED,
+    });
+
+    await invoke();
+
+    expect(mockFrom).toHaveBeenCalledWith('instagram_tokens');
+    expect(mockFrom.mock.results[0].value.select).toHaveBeenCalledWith(
+      'name, token',
+    );
   });
 });

@@ -1,27 +1,30 @@
 [
   {
-    "office": "U-SU Administration",
+    "office": "Administration",
     "tel": ["(323) 343-2450"]
   },
   {
     "office": "Center for Student Involvement",
-    "tel": ["(323) 343-5110"]
+    "tel": ["(323) 343-5110"],
+    "email": "csi@calstatela.edu"
   },
   {
     "office": "Cross Cultural Centers",
-    "tel": ["(323) 343-5001"]
+    "tel": ["(323) 343-5001"],
+    "email": "crossculturalcenters@calstatela.edu"
   },
   {
-    "office": "U-SU Graffix",
+    "office": "Graffix",
     "tel": ["(323) 343-2464"],
     "email": "usugraffix@calstatela.edu"
   },
   {
-    "office": "Recreation Center",
-    "tel": ["(323) 343-7546", "(323) 343-2520"]
+    "office": "Information and Event Services",
+    "tel": ["(323) 343-2465"],
+    "email": "USUReservationsDesk@calstatela.edu"
   },
   {
-    "office": "Information and Event Services",
-    "tel": ["(323) 343-2465"]
+    "office": "Recreation Center",
+    "tel": ["(323) 343-7546", "(323) 343-2520"]
   }
 ]
