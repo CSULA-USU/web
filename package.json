@@ -108,6 +108,7 @@
   "jest": {
     "preset": "ts-jest",
     "testEnvironment": "node",
+    "globalSetup": "<rootDir>/src/jest.global-setup.js",
     "setupFiles": [
       "<rootDir>/src/jest.setup.ts"
     ],

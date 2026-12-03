@@ -132,6 +132,18 @@ describe('isEventLiveToday', () => {
     expect(isEventInProgress(multiDay, NOW)).toBe(true);
     expect(isEventLiveToday(multiDay, NOW)).toBe(false);
   });
+
+  it('uses the campus calendar day, not the viewer’s or UTC’s', () => {
+    /* 4 PM to 11:30 PM Pacific: one day on campus, but the end falls on the
+       next day in UTC and on the East Coast. */
+    const lateShow = buildEvent(
+      'late-show',
+      '2026-09-03T16:00:00-07:00',
+      '2026-09-03T23:30:00-07:00',
+    );
+    const fourPm = new Date('2026-09-03T16:00:00-07:00').getTime();
+    expect(isEventLiveToday(lateShow, fourPm)).toBe(true);
+  });
 });
 
 describe('splitFeaturedEvents', () => {

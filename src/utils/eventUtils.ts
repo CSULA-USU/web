@@ -1,5 +1,5 @@
 import { CampusGroupsEvent } from 'types';
-import { getMonth, getYear } from 'utils/timehelpers';
+import { getMonth, getPacificDateKey, getYear } from 'utils/timehelpers';
 
 export const formatEventLocation = (eventLocation: string): string => {
   const commaIndex = eventLocation.indexOf(',');
@@ -75,9 +75,9 @@ export const isEventInProgress = (
  * genuinely is the next thing happening; it just does not get badged until the
  * day it ends.
  *
- * "Today" is the viewer's calendar day, not campus time. Nearly everyone
- * reading this is on Pacific anyway, and a viewer abroad is better served by a
- * badge that agrees with their own clock.
+ * "Today" is the campus (Pacific) calendar day, not the viewer's, to agree
+ * with the dates on the cards, which are campus time too (see
+ * `utils/timehelpers`).
  */
 export const isEventLiveToday = (
   event: CampusGroupsEvent,
@@ -86,7 +86,7 @@ export const isEventLiveToday = (
   if (!isEventInProgress(event, now)) return false;
   const endTime = getEventEndTime(event);
   if (endTime === null) return false;
-  return new Date(endTime).toDateString() === new Date(now).toDateString();
+  return getPacificDateKey(endTime) === getPacificDateKey(now);
 };
 
 export type FeaturedEvents = {
