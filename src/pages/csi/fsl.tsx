@@ -8,6 +8,7 @@ import { BiChevronRight, BiCheck } from 'react-icons/bi';
 import { HiOutlineMail } from 'react-icons/hi';
 import { MdLanguage } from 'react-icons/md';
 import { media, Spaces, Colors, Radii } from 'theme';
+import { getCurrentPacificYear } from 'utils/timehelpers';
 import { useBreakpoint } from 'hooks';
 import {
   Button,
@@ -983,7 +984,7 @@ export default function FSL() {
     new Set(),
   );
   const lastTrigger = useRef<HTMLButtonElement | null>(null);
-  const year = new Date().getFullYear();
+  const year = getCurrentPacificYear();
 
   const noFiltersActive =
     selectedTypes.size === 0 && selectedCouncils.size === 0;

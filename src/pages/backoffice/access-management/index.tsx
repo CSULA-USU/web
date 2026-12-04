@@ -29,6 +29,7 @@ import {
   formatDepartmentName,
 } from 'lib/backoffice/formatters';
 import { media, Spaces } from 'theme';
+import { getDay, getMonth, getYear } from 'utils/timehelpers';
 import styled from 'styled-components';
 import { useToast } from 'context/ToastContext';
 import { useBackofficePageAccess, useRefreshBackofficeUser } from 'hooks';
@@ -75,13 +76,10 @@ function policiesToStrings(
   return policies.map((p) => `${p.page_key}:${p.action}:${p.scope}`);
 }
 
+/** "Dec 5, 2026", on the campus calendar. */
 function formatDeactivatedAt(value: string | null): string {
   if (!value) return '—';
-  return new Date(value).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+  return `${getMonth(value, 'short')} ${getDay(value)}, ${getYear(value)}`;
 }
 
 type SectionKey = 'users' | 'roles' | 'pages' | 'departments';
