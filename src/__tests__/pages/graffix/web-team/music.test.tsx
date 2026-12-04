@@ -75,9 +75,9 @@ it('switches to the selected song lyrics without interrupting playback', async (
   const lyricsTab = screen.getByRole('tab', { name: 'Lyrics' });
   await click(lyricsTab);
   expect(lyricsTab.getAttribute('aria-selected')).toBe('true');
-  expect(document.querySelector('article:not([hidden]) h2')?.textContent).toBe(
-    'ArT aTtaCk',
-  );
+  expect(
+    document.querySelector('article:not([hidden])')?.getAttribute('aria-label'),
+  ).toBe('ArT aTtaCk');
   expect(document.querySelector('details')).toBeNull();
   expect(currentTitle()).toBe('ArT aTtaCk');
   expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
@@ -87,9 +87,9 @@ it('switches to the selected song lyrics without interrupting playback', async (
   expect(document.querySelector('img')?.getAttribute('src')).toContain('.webp');
   await click(screen.getByRole('button', { name: 'Next song' }));
   expect(lyricsTab.getAttribute('aria-selected')).toBe('true');
-  expect(document.querySelector('article:not([hidden]) h2')?.textContent).toBe(
-    "Movin' the Union (Remix)",
-  );
+  expect(
+    document.querySelector('article:not([hidden])')?.getAttribute('aria-label'),
+  ).toBe("Movin' the Union (Remix)");
   await click(screen.getByRole('tab', { name: 'Tracks' }));
   expect((document.querySelector('audio') as HTMLAudioElement).paused).toBe(
     false,
@@ -229,5 +229,160 @@ describe('ambiance artwork transitions', () => {
     await loadPendingImage();
     expect(backgrounds()).toHaveLength(1);
     expect(backgrounds()[0]).not.toBe(first);
+  });
+});
+
+describe('timed lyrics', () => {
+  const activeSection = () =>
+    document
+      .querySelector('[data-lyric-section][aria-current="true"]')
+      ?.getAttribute('data-lyric-section');
+  const movePlayback = (seconds: number) => {
+    const audio = document.querySelector('audio')!;
+    audio.currentTime = seconds;
+    fireEvent.timeUpdate(audio);
+  };
+
+  it('highlights section boundaries and clears the highlight during the supplied gaps', async () => {
+    render(<Music />);
+    await click(screen.getByRole('tab', { name: 'Lyrics' }));
+    expect(activeSection()).toBe('intro');
+    act(() => movePlayback(8));
+    expect(activeSection()).toBe('verse-1-1');
+    act(() => movePlayback(15));
+    expect(activeSection()).toBeUndefined();
+    act(() => movePlayback(16));
+    expect(activeSection()).toBe('verse-1-2');
+    act(() => movePlayback(23.5));
+    expect(activeSection()).toBeUndefined();
+    act(() => movePlayback(62.7));
+    expect(activeSection()).toBe('verse-2-1');
+    act(() => movePlayback(191));
+    expect(activeSection()).toBeUndefined();
+    act(() => movePlayback(193.5));
+    expect(activeSection()).toBe('outro-final-line');
+    act(() => movePlayback(196));
+    expect(activeSection()).toBeUndefined();
+  });
+
+  it('seeks to a clicked section after metadata loads and cancels that seek when changing songs', async () => {
+    render(<Music />);
+    await click(screen.getByRole('tab', { name: 'Lyrics' }));
+    await click(screen.getByRole('button', { name: /We’re not just staff/ }));
+    const audio = document.querySelector('audio')!;
+    Object.defineProperty(audio, 'duration', {
+      configurable: true,
+      value: 200,
+    });
+    fireEvent.loadedMetadata(audio);
+    expect(audio.currentTime).toBe(94);
+    expect(activeSection()).toBe('pre-chorus-2');
+    await click(screen.getByRole('button', { name: /We’re more than staff/ }));
+    await click(screen.getByRole('button', { name: 'Next song' }));
+    audio.currentTime = 0;
+    fireEvent.loadedMetadata(audio);
+    expect(audio.currentTime).toBe(0);
+    expect(activeSection()).toBeUndefined();
+    expect(
+      document.querySelector('article:not([hidden]) [data-lyrics]')
+        ?.textContent,
+    ).toContain('El edificio no duerme — y tampoco nosotros');
+  });
+
+  it('follows the Ops sections in order, preserves gaps, and seeks to the bridge', async () => {
+    render(<Music />);
+    await click(
+      screen.getByRole('button', {
+        name: 'Play Ops Got It Locked (Radio Version)',
+      }),
+    );
+    await click(screen.getByRole('tab', { name: 'Lyrics' }));
+    expect(activeSection()).toBeUndefined();
+    const boundaries: [number, string | undefined][] = [
+      [1, 'intro'],
+      [11, undefined],
+      [14, 'verse-1-1'],
+      [22.5, 'verse-1-2'],
+      [29.8, 'pre-chorus'],
+      [37, 'chorus-1-1'],
+      [44, undefined],
+      [45.6, 'chorus-1-2'],
+      [53.3, 'verse-2-1'],
+      [60.7, 'verse-2-2'],
+      [68.5, 'verse-2-3'],
+      [76, 'bridge-1'],
+      [83.6, 'bridge-2'],
+      [90.7, 'chorus-2-1'],
+      [98.8, 'chorus-2-2'],
+      [106, undefined],
+      [108.4, 'outro'],
+      [122, undefined],
+    ];
+    for (const [seconds, id] of boundaries) {
+      act(() => movePlayback(seconds));
+      expect(activeSection()).toBe(id);
+    }
+    await click(
+      screen.getByRole('button', { name: /Media services, never late/ }),
+    );
+    const audio = document.querySelector('audio')!;
+    Object.defineProperty(audio, 'duration', {
+      configurable: true,
+      value: 130,
+    });
+    fireEvent.loadedMetadata(audio);
+    expect(audio.currentTime).toBe(76);
+    expect(activeSection()).toBe('bridge-1');
+  });
+
+  it('follows automatically and honors device reduced motion without stopping highlighting', async () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+    let reduced = false;
+    const listeners = new Set<() => void>();
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: () => ({
+        get matches() {
+          return reduced;
+        },
+        addEventListener: (_event: string, listener: () => void) =>
+          listeners.add(listener),
+        removeEventListener: (_event: string, listener: () => void) =>
+          listeners.delete(listener),
+      }),
+    });
+    try {
+      render(<Music />);
+      const panel = document.querySelector<HTMLElement>('[data-lyrics-panel]')!;
+      const scroll = jest.fn();
+      panel.scrollTo = scroll;
+      await click(screen.getByRole('tab', { name: 'Lyrics' }));
+      expect(
+        screen.queryByRole('button', { name: 'Follow lyrics' }),
+      ).toBeNull();
+      expect(scroll).toHaveBeenCalled();
+      fireEvent.wheel(panel);
+      const calls = scroll.mock.calls.length;
+      act(() => movePlayback(8));
+      expect(scroll.mock.calls.length).toBeGreaterThan(calls);
+      expect(activeSection()).toBe('verse-1-1');
+      act(() => {
+        reduced = true;
+        listeners.forEach((listener) => listener());
+      });
+      const reducedCalls = scroll.mock.calls.length;
+      act(() => movePlayback(16));
+      expect(scroll).toHaveBeenCalledTimes(reducedCalls);
+      expect(activeSection()).toBe('verse-1-2');
+      act(() => {
+        reduced = false;
+        listeners.forEach((listener) => listener());
+      });
+      expect(scroll.mock.calls.length).toBeGreaterThan(reducedCalls);
+    } finally {
+      cleanup();
+      if (original) Object.defineProperty(window, 'matchMedia', original);
+      else Reflect.deleteProperty(window, 'matchMedia');
+    }
   });
 });

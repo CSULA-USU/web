@@ -450,6 +450,30 @@ const TrackButton = styled.button<{ $selected: boolean }>`
 const TrackRow = styled.li<{ $selected: boolean }>`
   background: ${(p) => (p.$selected ? Colors.primary : Colors.transparent)};
 `;
+const LyricSectionButton = styled.button<{ $active: boolean }>`
+  display: block;
+  width: 100%;
+  padding: 16px;
+  margin-bottom: 12px;
+  border: 0;
+  border-left: 4px solid
+    ${(p) => (p.$active ? Colors.black : Colors.transparent)};
+  border-radius: 4px;
+  font: inherit;
+  color: ${Colors.black};
+  text-align: left;
+  background: ${(p) => (p.$active ? Colors.primary : Colors.transparent)};
+  cursor: pointer;
+  &:hover {
+    background: ${Colors.primary};
+  }
+  &&:focus-visible {
+    outline-offset: -3px;
+  }
+  > span {
+    display: block;
+  }
+`;
 const AlbumReader = styled.section`
   /* Let the player alone size the grid rows, then fill that height.
      Containment prevents a long track list or lyrics from stretching it. */
@@ -532,6 +556,8 @@ const AlbumReader = styled.section`
 
 export default function Music() {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const readerRef = useRef<HTMLElement>(null);
+  const pendingLyricSeek = useRef<number | null>(null);
   const playRequest = useRef(0);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [shuffle, setShuffle] = useState(false);
@@ -544,7 +570,14 @@ export default function Music() {
   const [error, setError] = useState('');
   const [failedArtwork, setFailedArtwork] = useState('');
   const [isAmbianceOn, setIsAmbianceOn] = useState(true);
+  const [readerTab, setReaderTab] = useState(0);
+  const [reduceMotion, setReduceMotion] = useState(false);
   const song = playlist[selectedIndex];
+  // End times are exclusive so adjacent sections never highlight together.
+  const activeLyricSection = song.timedLyrics?.find(
+    (section) => currentTime >= section.start && currentTime < section.end,
+  );
+  const activeLyricSectionId = activeLyricSection?.id;
   const queuePosition = playbackOrder.indexOf(selectedIndex);
   const canGoBack =
     queuePosition > 0 || (repeatMode === 'all' && playbackOrder.length > 0);
@@ -555,6 +588,47 @@ export default function Music() {
   const ambianceArtworkUrl = imageUrl !== failedArtwork ? imageUrl : '';
 
   useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updatePreference = () => setReduceMotion(preference.matches);
+    updatePreference();
+    preference.addEventListener?.('change', updatePreference);
+    return () => preference.removeEventListener?.('change', updatePreference);
+  }, []);
+
+  useEffect(() => {
+    const panel = readerRef.current?.querySelector<HTMLElement>(
+      '[data-lyrics-panel]',
+    );
+    if (panel) panel.scrollTop = 0;
+  }, [selectedIndex]);
+
+  useEffect(() => {
+    if (
+      readerTab !== 1 ||
+      reduceMotion ||
+      !activeLyricSectionId ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+    const panel = readerRef.current?.querySelector<HTMLElement>(
+      '[data-lyrics-panel]',
+    );
+    const section = panel?.querySelector<HTMLElement>(
+      '[data-lyric-section][aria-current="true"]',
+    );
+    if (!panel?.scrollTo || !section) return;
+    // Scroll only the reading panel; scrollIntoView could move the whole page.
+    panel.scrollTo({
+      top:
+        panel.scrollTop +
+        section.getBoundingClientRect().top -
+        panel.getBoundingClientRect().top,
+      behavior: 'smooth',
+    });
+  }, [activeLyricSectionId, reduceMotion, readerTab, selectedIndex]);
+
+  useEffect(() => {
     // Warm the browser cache so switching tracks need not wait for its cover.
     playlist.forEach((track) => {
       if (!track.artworkUrl) return;
@@ -563,7 +637,7 @@ export default function Music() {
     });
   }, []);
 
-  async function playSong(index: number) {
+  async function playSong(index: number, lyricStart?: number) {
     const audio = audioRef.current;
     const selectedSong = playlist[index];
     if (!audio) return;
@@ -575,11 +649,21 @@ export default function Music() {
     ) {
       audio.pause();
       setSelectedIndex(index);
-      setCurrentTime(0);
+      pendingLyricSeek.current = lyricStart ?? null;
+      setCurrentTime(lyricStart ?? 0);
       setDuration(0);
       if (selectedSong.audioUrl) audio.src = selectedSong.audioUrl;
       else audio.removeAttribute('src');
       audio.load();
+    }
+    if (lyricStart !== undefined) {
+      setCurrentTime(lyricStart);
+      if (audio.readyState >= 1) {
+        audio.currentTime = lyricStart;
+        pendingLyricSeek.current = null;
+      } else {
+        pendingLyricSeek.current = lyricStart;
+      }
     }
     if (!selectedSong.audioUrl) {
       setIsLoading(false);
@@ -793,13 +877,21 @@ export default function Music() {
                 onPause={() => setIsPlaying(false)}
                 onPlaying={() => setIsLoading(false)}
                 onWaiting={() => setIsLoading(true)}
-                onLoadedMetadata={(event) =>
-                  setDuration(
-                    Number.isFinite(event.currentTarget.duration)
-                      ? event.currentTarget.duration
-                      : 0,
-                  )
-                }
+                onLoadedMetadata={(event) => {
+                  const audio = event.currentTarget;
+                  const length = Number.isFinite(audio.duration)
+                    ? audio.duration
+                    : 0;
+                  setDuration(length);
+                  if (pendingLyricSeek.current !== null && length) {
+                    audio.currentTime = Math.min(
+                      pendingLyricSeek.current,
+                      length,
+                    );
+                    setCurrentTime(audio.currentTime);
+                    pendingLyricSeek.current = null;
+                  }
+                }}
                 onDurationChange={(event) =>
                   setDuration(
                     Number.isFinite(event.currentTarget.duration)
@@ -830,8 +922,12 @@ export default function Music() {
                 }}
               />
             </PlayerPanel>
-            <AlbumReader aria-label="Album tracks and lyrics">
-              <Tabs forceRenderTabPanel>
+            <AlbumReader ref={readerRef} aria-label="Album tracks and lyrics">
+              <Tabs
+                forceRenderTabPanel
+                selectedIndex={readerTab}
+                onSelect={setReaderTab}
+              >
                 <TabList aria-label="Album content">
                   <Tab>Tracks</Tab>
                   <Tab>Lyrics</Tab>
@@ -875,18 +971,41 @@ export default function Music() {
                     ))}
                   </TrackList>
                 </TabPanel>
-                <TabPanel>
+                <TabPanel data-lyrics-panel>
                   {playlist.map((track, index) => (
-                    <article key={track.id} hidden={index !== selectedIndex}>
-                      <Typography
-                        as="h2"
-                        variant="title"
-                        size="xl"
-                        margin="0 0 24px"
-                      >
-                        {track.title}
-                      </Typography>
-                      <p data-lyrics>{track.lyrics || 'Lyrics coming soon.'}</p>
+                    <article
+                      key={track.id}
+                      aria-label={track.title}
+                      hidden={index !== selectedIndex}
+                    >
+                      {track.timedLyrics?.length ? (
+                        <>
+                          {track.timedLyrics.map((section) => {
+                            const active =
+                              index === selectedIndex &&
+                              section.id === activeLyricSectionId;
+                            return (
+                              <LyricSectionButton
+                                key={section.id}
+                                type="button"
+                                data-lyric-section={section.id}
+                                $active={active}
+                                aria-current={active ? 'true' : undefined}
+                                title={`Play from ${formatTime(section.start)}`}
+                                onClick={() =>
+                                  void playSong(index, section.start)
+                                }
+                              >
+                                <span data-lyrics>{section.text}</span>
+                              </LyricSectionButton>
+                            );
+                          })}
+                        </>
+                      ) : (
+                        <p data-lyrics>
+                          {track.lyrics || 'Lyrics coming soon.'}
+                        </p>
+                      )}
                     </article>
                   ))}
                 </TabPanel>
