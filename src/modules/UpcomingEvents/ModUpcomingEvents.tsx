@@ -14,6 +14,7 @@ import {
 } from 'modules/EventCard';
 import styled from 'styled-components';
 import { EventModal } from 'modules/EventModal';
+import { getMonth } from 'utils/timehelpers';
 import { useState } from 'react';
 import { media, Spaces } from 'theme';
 
@@ -64,9 +65,6 @@ const TertiaryContainer = styled.ul`
   flex-direction: column;
   width: 100%;
 `;
-
-const getMonth = (date: string) =>
-  new Date(date).toLocaleString('default', { month: 'long' });
 
 export const ModUpcomingEvents = ({
   loading,

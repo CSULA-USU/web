@@ -10,8 +10,9 @@ import {
 } from 'components';
 import { media, Spaces } from 'theme';
 import Link from 'next/link';
+import { getCurrentPacificYear } from 'utils/timehelpers';
 
-const currentYear = new Date().getFullYear();
+const currentYear = getCurrentPacificYear();
 
 const LogoLink = styled(Link)`
   max-width: 1200px;

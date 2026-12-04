@@ -14,7 +14,8 @@ import { ConfirmDialog } from 'modules/Modals/ConfirmDialog';
 import { IoMdDownload } from 'react-icons/io';
 import { IoDocumentSharp } from 'react-icons/io5';
 import { TableColumn, TableData } from 'types';
-import { formatDate } from 'utils/dates';
+import { fiscalYearFromDate, formatDate } from 'utils/dates';
+import { getPacificDateKey } from 'utils/timehelpers';
 import { media } from 'theme';
 
 interface DocumentManagerProps {
@@ -25,16 +26,9 @@ interface DocumentManagerProps {
   onArchive: (category: Category) => void;
 }
 
+// Campus date, so the label turns over at midnight July 1 in Los Angeles for everyone.
 function getCurrentFiscalYearLabel(): string {
-  const now = new Date();
-  const y = now.getFullYear() % 100;
-  const isAfterJune = now.getMonth() >= 6;
-  const start = isAfterJune ? y : (y + 99) % 100;
-  const end = (start + 1) % 100;
-  return `Fiscal Year ${String(start).padStart(2, '0')}-${String(end).padStart(
-    2,
-    '0',
-  )}`;
+  return `Fiscal Year ${fiscalYearFromDate(getPacificDateKey(Date.now()))}`;
 }
 
 const SectionHeader = styled.div`
