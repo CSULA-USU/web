@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { Tabs, TabList, Tab, TabPanel } from 'react-tabs';
 import {
@@ -25,6 +25,7 @@ const playlist = songs.map((song) => ({
   ...song,
   audioUrl: getMediaUrl(song.url),
   artworkUrl: getMediaUrl(song.artworkUrl),
+  animatedArtworkUrl: getMediaUrl(song.animatedArtworkUrl),
 }));
 const albumOrder = playlist.flatMap((song, index) =>
   song.audioUrl ? [index] : [],
@@ -92,7 +93,7 @@ const AmbianceBackdrop = styled.div<{ $enabled: boolean }>`
     transition: none;
   }
 `;
-const AMBIANCE_FADE_MS = 1000;
+const AMBIANCE_FADE_MS = 500;
 const fadeArtwork = keyframes`
   from { opacity: 0; }
   to { opacity: 1; }
@@ -222,13 +223,223 @@ const PlayerGrid = styled.div`
     grid-template-columns: minmax(0, 1fr);
   }
 `;
-const PlayerPanel = styled.section`
+const PlayerPanel = styled.section<{ $ambiance: boolean }>`
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   padding: clamp(20px, 4vw, 36px);
-  background: ${Colors.white};
+  background: ${(p) => (p.$ambiance ? Colors.greyDarkest : Colors.white)};
+  color: ${(p) => (p.$ambiance ? Colors.white : Colors.black)};
   border: 1px solid ${Colors.greyLighter};
   border-radius: 16px;
   min-width: 0;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    /* White controls must stay readable even over the brightest video frame. */
+    background: linear-gradient(
+      to bottom,
+      transparent 35%,
+      rgba(0, 0, 0, 0.14) 52%,
+      rgba(0, 0, 0, 0.74) 68%,
+      rgba(0, 0, 0, 0.9) 100%
+    );
+    display: ${(p) => (p.$ambiance ? 'block' : 'none')};
+  }
+  > :not([data-player-background]) {
+    position: relative;
+  }
+  [data-artwork-spacer] {
+    /* Keep the original player height when the cover becomes a background. */
+    visibility: ${(p) => (p.$ambiance ? 'hidden' : 'visible')};
+  }
+  input {
+    accent-color: ${(p) => (p.$ambiance ? Colors.primary : Colors.black)};
+  }
+  [data-playback-times] {
+    color: ${(p) => (p.$ambiance ? Colors.white : Colors.greyMid)};
+  }
 `;
+const PlayerBackground = styled.div`
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-size: cover;
+  background-position: center;
+`;
+const LoopVideo = styled.video<{ $ready: boolean }>`
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: ${(p) => (p.$ready ? 1 : 0)};
+`;
+type VideoSource = { url: string; poster: string };
+
+function ArtworkLoop({
+  source,
+  selected,
+  visible,
+  onReady,
+  onFailure,
+}: {
+  source: VideoSource;
+  selected: boolean;
+  visible: boolean;
+  onReady: (url: string) => void;
+  onFailure: (url: string) => void;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video && video.getAttribute('src') !== source.url) {
+      video.src = source.url;
+    }
+    return () => {
+      // Removing an old loop must also cancel its outstanding media download.
+      video?.removeAttribute('src');
+      video?.load();
+    };
+  }, [source.url]);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    let cancelled = false;
+    if (visible && selected) {
+      video.muted = true;
+      void video.play().catch(() => {
+        if (!cancelled) onFailure(source.url);
+      });
+    } else {
+      video.pause();
+    }
+    return () => {
+      cancelled = true;
+      video.pause();
+    };
+  }, [visible, selected, source.url, onFailure]);
+
+  return (
+    // The loop is silent decoration; lyrics and audio have their own controls.
+    <LoopVideo
+      ref={videoRef}
+      src={source.url}
+      poster={source.poster}
+      muted
+      loop
+      playsInline
+      preload={selected ? 'none' : 'auto'}
+      aria-hidden="true"
+      tabIndex={-1}
+      data-artwork-video={selected ? 'selected' : 'next'}
+      $ready={selected && ready}
+      onPlaying={() => {
+        setReady(true);
+        onReady(source.url);
+      }}
+      onError={() => onFailure(source.url)}
+    />
+  );
+}
+
+function AnimatedArtwork({
+  videoUrl,
+  posterUrl,
+  nextVideoUrl,
+  nextPosterUrl,
+}: {
+  videoUrl: string;
+  posterUrl: string;
+  nextVideoUrl: string;
+  nextPosterUrl: string;
+}) {
+  const [visibility, setVisibility] = useState({
+    visible: false,
+    hasBeenVisible: false,
+  });
+  const [readyUrl, setReadyUrl] = useState('');
+  const [selectionUrl, setSelectionUrl] = useState(videoUrl);
+  const [failedVideos, setFailedVideos] = useState({
+    selection: videoUrl,
+    urls: [] as string[],
+  });
+
+  if (selectionUrl !== videoUrl) {
+    setSelectionUrl(videoUrl);
+    setReadyUrl('');
+    setFailedVideos({ selection: videoUrl, urls: [] });
+  }
+
+  useEffect(() => {
+    const updateVisibility = () =>
+      setVisibility((previous) => ({
+        visible: !document.hidden,
+        hasBeenVisible: previous.hasBeenVisible || !document.hidden,
+      }));
+    updateVisibility();
+    document.addEventListener('visibilitychange', updateVisibility);
+    return () =>
+      document.removeEventListener('visibilitychange', updateVisibility);
+  }, []);
+
+  const handleReady = useCallback(
+    (url: string) => {
+      if (url === videoUrl) setReadyUrl(url);
+    },
+    [videoUrl],
+  );
+  const handleFailure = useCallback(
+    (url: string) => {
+      // Remember every failure until selection changes; forgetting either slot
+      // would remount it when the other slot fails during the same outage.
+      setFailedVideos((previous) =>
+        previous.selection !== videoUrl || previous.urls.includes(url)
+          ? previous
+          : { ...previous, urls: [...previous.urls, url] },
+      );
+    },
+    [videoUrl],
+  );
+
+  if (!visibility.hasBeenVisible) return null;
+  const selected = { url: videoUrl, poster: posterUrl };
+  // Keep at most one paused loop ahead, and prioritize the selected video's startup.
+  // A URL key lets that same buffered element become selected without reloading it.
+  const next =
+    visibility.visible &&
+    nextVideoUrl &&
+    nextVideoUrl !== videoUrl &&
+    readyUrl === videoUrl
+      ? { url: nextVideoUrl, poster: nextPosterUrl }
+      : null;
+  return (
+    <>
+      {[selected, next].map((source) =>
+        source &&
+        !(
+          failedVideos.selection === videoUrl &&
+          failedVideos.urls.includes(source.url)
+        ) ? (
+          <ArtworkLoop
+            key={source.url}
+            source={source}
+            selected={source.url === videoUrl}
+            visible={visibility.visible}
+            onReady={handleReady}
+            onFailure={handleFailure}
+          />
+        ) : null,
+      )}
+    </>
+  );
+}
 const Artwork = styled.div`
   width: 100%;
   aspect-ratio: 1;
@@ -350,8 +561,8 @@ const Controls = styled.div`
   }
 `;
 const ControlButton = styled(Button)`
-  /* The shared text-button defaults can be injected later; keep icon sizing
-     and centering authoritative without changing buttons on other pages. */
+  /* Override shared text-button sizing and hover styles consistently, including
+     after touch taps where browsers can keep :hover active until the next tap. */
   && {
     position: relative;
     display: inline-flex;
@@ -365,23 +576,46 @@ const ControlButton = styled(Button)`
     flex-shrink: 0;
     padding: 0;
     line-height: 1;
+    background: ${Colors.transparent};
+    color: ${Colors.black};
+    border: 1px solid ${Colors.black};
+    box-shadow: none;
   }
   svg {
     display: block;
     flex-shrink: 0;
   }
-  &:hover:not(:disabled) {
+  &&:hover {
     opacity: 1;
+  }
+  &&[data-overlay='true'] {
+    background: ${Colors.black};
+    color: ${Colors.white};
+    border-color: ${Colors.white};
+    &:focus-visible {
+      outline-color: ${Colors.white};
+    }
+  }
+  &&:active:not(:disabled) {
     background: ${Colors.primary};
     color: ${Colors.black};
   }
-  &:disabled {
+  /* Enabled modes need a persistent indicator without keeping the button filled. */
+  &&[aria-pressed='true']::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    left: calc(50% - 2px);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  &&:disabled {
     cursor: not-allowed;
-  }
-  &[aria-pressed='true'] {
-    background: ${Colors.primary};
-    color: ${Colors.black};
-    box-shadow: inset 0 -4px 0 ${Colors.black};
+    background: ${Colors.greyLighter};
+    border-color: ${Colors.greyLighter};
+    color: ${Colors.grey};
   }
 `;
 const RepeatBadge = styled.span`
@@ -405,6 +639,13 @@ const TimeRow = styled.div`
   font-variant-numeric: tabular-nums;
   color: ${Colors.greyMid};
   font-size: 14px;
+`;
+const PlaybackStatus = styled.p`
+  /* Reserve one line so buffering cannot resize the panel and rescale its
+     background video. */
+  min-height: 1.5em;
+  margin: 0.5em 0 0;
+  line-height: 1.5;
 `;
 const TrackList = styled.ol`
   list-style: none;
@@ -572,6 +813,7 @@ export default function Music() {
   const [isAmbianceOn, setIsAmbianceOn] = useState(true);
   const [readerTab, setReaderTab] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
+  const [motionPreferenceReady, setMotionPreferenceReady] = useState(false);
   const song = playlist[selectedIndex];
   // End times are exclusive so adjacent sections never highlight together.
   const activeLyricSection = song.timedLyrics?.find(
@@ -584,16 +826,23 @@ export default function Music() {
   const canGoForward =
     queuePosition < playbackOrder.length - 1 ||
     (repeatMode === 'all' && playbackOrder.length > 0);
+  const nextTrackIndex =
+    playbackOrder[queuePosition + 1] ??
+    (repeatMode === 'all' ? playbackOrder[0] : undefined);
+  const nextTrack =
+    nextTrackIndex === undefined ? undefined : playlist[nextTrackIndex];
   const imageUrl = song.artworkUrl;
   const ambianceArtworkUrl = imageUrl !== failedArtwork ? imageUrl : '';
 
   useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const updatePreference = () => setReduceMotion(preference.matches);
+    const preference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const updatePreference = () => {
+      setReduceMotion(preference?.matches ?? false);
+      setMotionPreferenceReady(true);
+    };
     updatePreference();
-    preference.addEventListener?.('change', updatePreference);
-    return () => preference.removeEventListener?.('change', updatePreference);
+    preference?.addEventListener?.('change', updatePreference);
+    return () => preference?.removeEventListener?.('change', updatePreference);
   }, []);
 
   useEffect(() => {
@@ -643,17 +892,23 @@ export default function Music() {
     if (!audio) return;
     const request = ++playRequest.current;
     setError('');
-    if (
+    const changingSong =
       index !== selectedIndex ||
-      audio.getAttribute('src') !== selectedSong.audioUrl
-    ) {
+      audio.getAttribute('src') !== selectedSong.audioUrl;
+    if (changingSong || audio.error) {
+      // A failed media element needs load() before it can play again, but a
+      // healthy pause/resume must retain its buffer and playback position.
+      const resumeAt = lyricStart ?? (changingSong ? 0 : audio.currentTime);
       audio.pause();
       setSelectedIndex(index);
-      pendingLyricSeek.current = lyricStart ?? null;
-      setCurrentTime(lyricStart ?? 0);
+      pendingLyricSeek.current =
+        resumeAt > 0 || lyricStart !== undefined ? resumeAt : null;
+      setCurrentTime(resumeAt);
       setDuration(0);
-      if (selectedSong.audioUrl) audio.src = selectedSong.audioUrl;
-      else audio.removeAttribute('src');
+      if (changingSong) {
+        if (selectedSong.audioUrl) audio.src = selectedSong.audioUrl;
+        else audio.removeAttribute('src');
+      }
       audio.load();
     }
     if (lyricStart !== undefined) {
@@ -670,7 +925,7 @@ export default function Music() {
       setError('This song is not available yet.');
       return;
     }
-    setIsLoading(true);
+    setIsLoading(audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA);
     try {
       await audio.play();
       if (request === playRequest.current) setIsLoading(false);
@@ -771,8 +1026,33 @@ export default function Music() {
             </Typography>
           </AlbumHeader>
           <PlayerGrid>
-            <PlayerPanel aria-labelledby="now-playing-title">
-              <Artwork>
+            <PlayerPanel
+              $ambiance={isAmbianceOn}
+              aria-labelledby="now-playing-title"
+            >
+              {isAmbianceOn && (
+                <PlayerBackground
+                  data-player-background
+                  aria-hidden="true"
+                  style={{
+                    backgroundImage: ambianceArtworkUrl
+                      ? `url(${JSON.stringify(ambianceArtworkUrl)})`
+                      : undefined,
+                  }}
+                >
+                  {motionPreferenceReady &&
+                    !reduceMotion &&
+                    song.animatedArtworkUrl && (
+                      <AnimatedArtwork
+                        videoUrl={song.animatedArtworkUrl}
+                        posterUrl={ambianceArtworkUrl}
+                        nextVideoUrl={nextTrack?.animatedArtworkUrl ?? ''}
+                        nextPosterUrl={nextTrack?.artworkUrl ?? ''}
+                      />
+                    )}
+                </PlayerBackground>
+              )}
+              <Artwork data-artwork-spacer>
                 {imageUrl && failedArtwork !== imageUrl ? (
                   <img
                     src={imageUrl}
@@ -786,15 +1066,17 @@ export default function Music() {
               <ScrollingSongTitle title={song.title} />
               <Controls>
                 <ControlButton
+                  data-overlay={isAmbianceOn}
                   variant="outline"
                   aria-label="Shuffle"
                   title={shuffle ? 'Shuffle on' : 'Shuffle off'}
                   aria-pressed={shuffle}
                   onClick={toggleShuffle}
                 >
-                  <FiShuffle aria-hidden="true" size={20} />
+                  <FiShuffle aria-hidden="true" size={22} />
                 </ControlButton>
                 <ControlButton
+                  data-overlay={isAmbianceOn}
                   variant="outline"
                   aria-label="Previous song"
                   disabled={!canGoBack}
@@ -803,19 +1085,22 @@ export default function Music() {
                   <FiSkipBack aria-hidden="true" size={22} />
                 </ControlButton>
                 <ControlButton
+                  data-overlay={isAmbianceOn}
+                  variant="outline"
                   aria-label={isPlaying || isLoading ? 'Pause' : 'Play'}
                   disabled={!song.audioUrl}
                   onClick={togglePlayback}
                 >
                   <>
                     {isPlaying || isLoading ? (
-                      <FiPause aria-hidden="true" size={26} />
+                      <FiPause aria-hidden="true" size={22} />
                     ) : (
-                      <FiPlay aria-hidden="true" size={26} />
+                      <FiPlay aria-hidden="true" size={22} />
                     )}
                   </>
                 </ControlButton>
                 <ControlButton
+                  data-overlay={isAmbianceOn}
                   variant="outline"
                   aria-label="Next song"
                   disabled={!canGoForward}
@@ -824,6 +1109,7 @@ export default function Music() {
                   <FiSkipForward aria-hidden="true" size={22} />
                 </ControlButton>
                 <ControlButton
+                  data-overlay={isAmbianceOn}
                   variant="outline"
                   aria-label={`${
                     repeatLabels[repeatMode]
@@ -838,7 +1124,7 @@ export default function Music() {
                   aria-pressed={repeatMode !== 'off'}
                   onClick={cycleRepeat}
                 >
-                  <FiRepeat aria-hidden="true" size={20} />
+                  <FiRepeat aria-hidden="true" size={22} />
                   {repeatMode === 'one' && (
                     <RepeatBadge aria-hidden="true">1</RepeatBadge>
                   )}
@@ -863,11 +1149,13 @@ export default function Music() {
                   }
                 }}
               />
-              <TimeRow aria-hidden="true">
+              <TimeRow data-playback-times aria-hidden="true">
                 <span>{formatTime(currentTime)}</span>
                 <span>{formatTime(duration)}</span>
               </TimeRow>
-              <p role="status">{error || (isLoading ? 'Loading song…' : '')}</p>
+              <PlaybackStatus role="status">
+                {error || (isLoading ? 'Loading song…' : '')}
+              </PlaybackStatus>
               {/* Lyrics live in the adjacent tab panel; audio starts only on interaction. */}
               {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
               <audio
