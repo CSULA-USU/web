@@ -27,6 +27,7 @@ import {
 } from '@testing-library/react';
 import { StrictMode, type ReactNode } from 'react';
 import Music from 'pages/graffix/web-team/music';
+import songs from 'data/songs.json';
 
 const click = async (button: HTMLElement) => {
   await act(async () => {
@@ -390,10 +391,16 @@ describe('timed lyrics', () => {
     fireEvent.loadedMetadata(audio);
     expect(audio.currentTime).toBe(0);
     expect(activeSection()).toBeUndefined();
+    const opsSong = songs.find((song) => song.id === 'ops-got-it-locked')!;
+    expect(
+      document
+        .querySelector('article:not([hidden])')
+        ?.getAttribute('aria-label'),
+    ).toBe(opsSong.title);
     expect(
       document.querySelector('article:not([hidden]) [data-lyrics]')
         ?.textContent,
-    ).toContain('El edificio no duerme — y tampoco nosotros');
+    ).toBe(opsSong.timedLyrics![0].text);
   });
 
   it('follows the Ops sections in order, preserves gaps, and seeks to the bridge', async () => {
