@@ -98,10 +98,10 @@ const INSTAGRAM_ACCOUNT_ID = /^\d+$/;
 // Configuration errors name the setting, never its value.
 const usuFeedRequest = (): FeedRequest | null => {
   const token = process.env.USU_IG_SECRET?.trim();
-  const accountId = process.env.USU_IG_ACCOUNT_ID?.trim();
+  const accountId = process.env.IG_ACCOUNT_ID_USU?.trim();
   if (!token || !accountId || !INSTAGRAM_ACCOUNT_ID.test(accountId)) {
     console.error(
-      'Instagram feed: USU_IG_SECRET and a numeric USU_IG_ACCOUNT_ID must both be set',
+      'Instagram feed: USU_IG_SECRET and a numeric IG_ACCOUNT_ID_USU must both be set',
     );
     return null;
   }

@@ -160,7 +160,7 @@ let consoleWarn: jest.SpyInstance;
 let consoleLog: jest.SpyInstance;
 const originalEnv = {
   USU_IG_SECRET: process.env.USU_IG_SECRET,
-  USU_IG_ACCOUNT_ID: process.env.USU_IG_ACCOUNT_ID,
+  IG_ACCOUNT_ID_USU: process.env.IG_ACCOUNT_ID_USU,
 };
 
 const restoreEnv = (name: keyof typeof originalEnv) => {
@@ -171,7 +171,7 @@ const restoreEnv = (name: keyof typeof originalEnv) => {
 beforeEach(() => {
   global.fetch = jest.fn();
   process.env.USU_IG_SECRET = USU_TOKEN;
-  process.env.USU_IG_ACCOUNT_ID = USU_ACCOUNT_ID;
+  process.env.IG_ACCOUNT_ID_USU = USU_ACCOUNT_ID;
   consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
   consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
   consoleLog = jest.spyOn(console, 'log').mockImplementation(() => {});
@@ -181,7 +181,7 @@ afterEach(() => {
   jest.resetAllMocks();
   jest.restoreAllMocks();
   restoreEnv('USU_IG_SECRET');
-  restoreEnv('USU_IG_ACCOUNT_ID');
+  restoreEnv('IG_ACCOUNT_ID_USU');
 });
 
 describe('GET /api/instagram — usu', () => {
@@ -239,9 +239,9 @@ describe('GET /api/instagram — usu', () => {
   it.each([
     ['the token is unset', { USU_IG_SECRET: undefined }],
     ['the token is blank', { USU_IG_SECRET: '   ' }],
-    ['the account ID is unset', { USU_IG_ACCOUNT_ID: undefined }],
-    ['the account ID is not numeric', { USU_IG_ACCOUNT_ID: 'usucalstatela' }],
-    ['the account ID is a path', { USU_IG_ACCOUNT_ID: '1/../me' }],
+    ['the account ID is unset', { IG_ACCOUNT_ID_USU: undefined }],
+    ['the account ID is not numeric', { IG_ACCOUNT_ID_USU: 'usucalstatela' }],
+    ['the account ID is a path', { IG_ACCOUNT_ID_USU: '1/../me' }],
   ])(
     'answers 503, uncached and without a fallback, when %s',
     async (_label, overrides: Record<string, string | undefined>) => {
