@@ -89,9 +89,58 @@ describe('GET /api/cron/update-ig-tokens', () => {
     expect(res.statusCode).toBe(200);
     expect(mockFrom).toHaveBeenCalledWith('instagram_tokens');
     expect(select).toHaveBeenCalledWith('name, token');
-    expect(update).toHaveBeenCalledTimes(9);
+    expect(update).toHaveBeenCalledTimes(8);
     expect(update).toHaveBeenCalledWith(
       expect.objectContaining({ token: 'fresh-token' }),
+    );
+  });
+
+  /* usu's feed runs on a System User token from the environment. Its old row may still exist,
+     but it must not be refreshed, and the environment token must never reach this endpoint. */
+  it('refreshes every unmigrated department and skips usu', async () => {
+    const originalUsuToken = process.env.USU_IG_SECRET;
+    process.env.USU_IG_SECRET = 'synthetic-usu-system-user-token';
+    const eq = jest.fn((_column: string, name: string) =>
+      Promise.resolve({ data: [{ name, token: `old-${name}` }] }),
+    );
+    const updateEq = jest.fn().mockReturnValue({
+      select: jest.fn().mockResolvedValue({ data: [{ name: 'x' }] }),
+    });
+    mockFrom.mockReturnValue({
+      select: jest.fn().mockReturnValue({ eq }),
+      update: jest.fn().mockReturnValue({ eq: updateEq }),
+    });
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: async () => ({ access_token: 'fresh-token' }),
+    });
+
+    try {
+      await invoke({ authorization: `Bearer ${CRON_SECRET}` });
+    } finally {
+      if (originalUsuToken === undefined) delete process.env.USU_IG_SECRET;
+      else process.env.USU_IG_SECRET = originalUsuToken;
+    }
+
+    const readNames = eq.mock.calls.map(([, name]) => name).sort();
+    expect(readNames).toEqual([
+      'IG_TOKEN_APISRC',
+      'IG_TOKEN_CCC',
+      'IG_TOKEN_CLSRC',
+      'IG_TOKEN_CSI',
+      'IG_TOKEN_GRAFFIX',
+      'IG_TOKEN_GSRC',
+      'IG_TOKEN_PASRC',
+      'IG_TOKEN_RECREATION',
+    ]);
+    expect(updateEq).not.toHaveBeenCalledWith('name', 'IG_TOKEN_USU');
+    const refreshUrls = (global.fetch as jest.Mock).mock.calls.map(([url]) =>
+      String(url),
+    );
+    expect(refreshUrls).toHaveLength(8);
+    expect(refreshUrls.join('\n')).not.toContain('old-IG_TOKEN_USU');
+    expect(refreshUrls.join('\n')).not.toContain(
+      'synthetic-usu-system-user-token',
     );
   });
 
