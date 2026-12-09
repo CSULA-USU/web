@@ -56,12 +56,15 @@ export default async function handler(
       .json({ error: 'CRON_SECRET is not configured in production' });
   }
 
+  /* Only the orgs still on Instagram Login tokens stored in Supabase. usu is not here: its feed
+     uses a System User token from the environment, which this refresh endpoint does not accept
+     and which must never be sent to it. Drop each org as it migrates, and the cron itself once
+     none are left. */
   const tokens = [
     'IG_TOKEN_CSI',
     'IG_TOKEN_CLSRC',
     'IG_TOKEN_CCC',
     'IG_TOKEN_RECREATION',
-    'IG_TOKEN_USU',
     'IG_TOKEN_GRAFFIX',
     'IG_TOKEN_APISRC',
     'IG_TOKEN_GSRC',

@@ -21,6 +21,7 @@ const isInstagramOrg = (value: unknown): value is InstagramOrg =>
   (INSTAGRAM_ORGS as readonly string[]).includes(value);
 
 const UPSTREAM_ERROR = { error: 'Failed to fetch from Instagram' };
+const UNAVAILABLE_ERROR = { error: 'Instagram feed unavailable' };
 
 const asString = (value: unknown): string | undefined =>
   typeof value === 'string' ? value : undefined;
@@ -66,6 +67,75 @@ const toPublicPost = (upstreamPost: unknown): InstagramPost | null => {
   return post;
 };
 
+const MEDIA_FIELDS =
+  'id,caption,media_type,media_url,username,thumbnail_url,permalink';
+
+/* Pinned rather than left to the app's default version, so a dashboard change cannot alter the
+   response shape under us. Move it forward before Meta retires it (see the Graph API changelog). */
+const GRAPH_API_VERSION = 'v27.0';
+
+/* usu reads its own media with a System User token from the environment, through the Unified
+   Login API on graph.facebook.com. That token must never go to graph.instagram.com, and the
+   account ID has to be set explicitly: with this token `/me` is the system user, not the
+   Instagram account. The other orgs keep their per-org Instagram Login tokens in Supabase
+   until each has replacement access of its own; move an org over only once it does. */
+const LEGACY_TOKEN_ROWS: Record<Exclude<InstagramOrg, 'usu'>, string> = {
+  apisrc: 'IG_TOKEN_APISRC',
+  ccc: 'IG_TOKEN_CCC',
+  clsrc: 'IG_TOKEN_CLSRC',
+  csi: 'IG_TOKEN_CSI',
+  graffix: 'IG_TOKEN_GRAFFIX',
+  gsrc: 'IG_TOKEN_GSRC',
+  pasrc: 'IG_TOKEN_PASRC',
+  recreation: 'IG_TOKEN_RECREATION',
+};
+
+type FeedRequest = { url: URL; headers?: Record<string, string> };
+
+// Instagram account IDs are numeric, and the ID is interpolated into the request path.
+const INSTAGRAM_ACCOUNT_ID = /^\d+$/;
+
+// Configuration errors name the setting, never its value.
+const usuFeedRequest = (): FeedRequest | null => {
+  const token = process.env.USU_IG_SECRET?.trim();
+  const accountId = process.env.USU_IG_ACCOUNT_ID?.trim();
+  if (!token || !accountId || !INSTAGRAM_ACCOUNT_ID.test(accountId)) {
+    console.error(
+      'Instagram feed: USU_IG_SECRET and a numeric USU_IG_ACCOUNT_ID must both be set',
+    );
+    return null;
+  }
+
+  const url = new URL(
+    `https://graph.facebook.com/${GRAPH_API_VERSION}/${accountId}/media`,
+  );
+  url.searchParams.set('fields', MEDIA_FIELDS);
+  // A header rather than a query parameter, so the token is never part of a URL.
+  return { url, headers: { Authorization: `OAuth ${token}` } };
+};
+
+const legacyFeedRequest = async (
+  org: Exclude<InstagramOrg, 'usu'>,
+): Promise<FeedRequest | null> => {
+  // Server client: instagram_tokens has no anon policy, and must not get one; the tokens are
+  // account credentials. Only the requested org's row is read, so one missing row cannot take
+  // down another org's feed. Tokens are used here and never returned.
+  const { data, error } = await supabaseAdmin
+    .from('instagram_tokens')
+    .select('token')
+    .eq('name', LEGACY_TOKEN_ROWS[org]);
+  const token = error ? undefined : asString(data?.[0]?.token);
+  if (!token) {
+    console.error(`Instagram feed: no stored token for ${org}`);
+    return null;
+  }
+
+  const url = new URL('https://graph.instagram.com/me/media');
+  url.searchParams.set('fields', MEDIA_FIELDS);
+  url.searchParams.set('access_token', token);
+  return { url };
+};
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<InstagramFeedResponse | { error: string }>,
@@ -75,100 +145,34 @@ export default async function handler(
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  // Checked against the list itself, not as a key lookup on `tokens`, so `toString`,
-  // `__proto__` or a repeated `?org=` never selects anything. Rejected before any database read.
+  // Checked against the list itself, not as a key lookup on a credential map, so `toString`,
+  // `__proto__` or a repeated `?org=` never selects anything. Rejected before any credential lookup.
   const { org = 'usu' } = req.query;
   if (!isInstagramOrg(org)) {
     return res.status(400).json({ error: 'Unknown org' });
   }
 
-  let IG_TOKEN_USU = '';
-  let IG_TOKEN_GRAFFIX = '';
-  let IG_TOKEN_CSI = '';
-  let IG_TOKEN_RECREATION = '';
-  let IG_TOKEN_CCC = '';
-  let IG_TOKEN_APISRC = '';
-  let IG_TOKEN_CLSRC = '';
-  let IG_TOKEN_PASRC = '';
-  let IG_TOKEN_GSRC = '';
-  // Server client: instagram_tokens has no anon policy, and must not get one; the tokens are
-  // account credentials. They are used here and never returned.
-  let { data } = await supabaseAdmin
-    .from('instagram_tokens')
-    .select('name, token');
-
-  data?.map((item: any) => {
-    switch (item.name) {
-      case 'IG_TOKEN_USU':
-        IG_TOKEN_USU = item.token;
-        break;
-      case 'IG_TOKEN_GRAFFIX':
-        IG_TOKEN_GRAFFIX = item.token;
-        break;
-      case 'IG_TOKEN_CSI':
-        IG_TOKEN_CSI = item.token;
-        break;
-      case 'IG_TOKEN_RECREATION':
-        IG_TOKEN_RECREATION = item.token;
-        break;
-      case 'IG_TOKEN_CCC':
-        IG_TOKEN_CCC = item.token;
-        break;
-      case 'IG_TOKEN_APISRC':
-        IG_TOKEN_APISRC = item.token;
-        break;
-      case 'IG_TOKEN_CLSRC':
-        IG_TOKEN_CLSRC = item.token;
-        break;
-      case 'IG_TOKEN_PASRC':
-        IG_TOKEN_PASRC = item.token;
-        break;
-      case 'IG_TOKEN_GSRC':
-        IG_TOKEN_GSRC = item.token;
-        break;
-    }
-  });
-
-  if (
-    !IG_TOKEN_USU ||
-    !IG_TOKEN_GRAFFIX ||
-    !IG_TOKEN_CSI ||
-    !IG_TOKEN_RECREATION ||
-    !IG_TOKEN_CCC ||
-    !IG_TOKEN_APISRC ||
-    !IG_TOKEN_CLSRC ||
-    !IG_TOKEN_PASRC ||
-    !IG_TOKEN_GSRC
-  ) {
-    throw new Error('One or more Instagram auth tokens may be missing');
+  const feedRequest =
+    org === 'usu' ? usuFeedRequest() : await legacyFeedRequest(org);
+  if (!feedRequest) {
+    return res.status(503).json(UNAVAILABLE_ERROR);
   }
-
-  const tokens: Record<InstagramOrg, string> = {
-    usu: IG_TOKEN_USU,
-    graffix: IG_TOKEN_GRAFFIX,
-    csi: IG_TOKEN_CSI,
-    recreation: IG_TOKEN_RECREATION,
-    ccc: IG_TOKEN_CCC,
-    apisrc: IG_TOKEN_APISRC,
-    clsrc: IG_TOKEN_CLSRC,
-    pasrc: IG_TOKEN_PASRC,
-    gsrc: IG_TOKEN_GSRC,
-  };
-  const graphUrl = new URL('https://graph.instagram.com/me/media');
-  graphUrl.searchParams.set(
-    'fields',
-    'id,caption,media_type,media_url,username,thumbnail_url,permalink',
-  );
-  graphUrl.searchParams.set('access_token', tokens[org]);
 
   /* Every failure answers with the same fixed body, and errors are swallowed rather than
      rethrown: their text describes the request and the upstream reply, and neither belongs
-     in a response or the server log. */
+     in a response or the server log. Only the org and status are logged, so a token Meta has
+     invalidated still shows up in the logs. A rate limit passes through as 429; any other
+     refusal, a rejected token included, is the server's failure rather than the visitor's. */
   let upstreamBody: unknown;
   try {
-    const resFetch = await fetch(graphUrl);
+    const resFetch = await fetch(feedRequest.url, {
+      headers: feedRequest.headers,
+    });
     if (!resFetch.ok) {
-      return res.status(resFetch.status).json(UPSTREAM_ERROR);
+      console.error(`Instagram feed: upstream ${resFetch.status} for ${org}`);
+      return res
+        .status(resFetch.status === 429 ? 429 : 502)
+        .json(UPSTREAM_ERROR);
     }
     upstreamBody = await resFetch.json();
   } catch {
