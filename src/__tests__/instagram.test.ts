@@ -21,19 +21,22 @@ import { supabaseAdmin } from 'lib/supabaseAdmin';
 
 const mockFrom = supabaseAdmin.from as jest.Mock;
 
-const TOKEN_NAMES = [
-  'IG_TOKEN_USU',
-  'IG_TOKEN_GRAFFIX',
-  'IG_TOKEN_CSI',
-  'IG_TOKEN_RECREATION',
-  'IG_TOKEN_CCC',
+// Obviously fake values, never real ones. The token is searched for in responses and logs below.
+const USU_TOKEN = 'synthetic-usu-system-user-token';
+const USU_ACCOUNT_ID = '1234567890';
+
+const LEGACY_TOKEN_NAMES = [
   'IG_TOKEN_APISRC',
+  'IG_TOKEN_CCC',
   'IG_TOKEN_CLSRC',
-  'IG_TOKEN_PASRC',
+  'IG_TOKEN_CSI',
+  'IG_TOKEN_GRAFFIX',
   'IG_TOKEN_GSRC',
+  'IG_TOKEN_PASRC',
+  'IG_TOKEN_RECREATION',
 ];
 
-const ORGS = [
+const LEGACY_ORGS = [
   'apisrc',
   'ccc',
   'clsrc',
@@ -42,8 +45,10 @@ const ORGS = [
   'gsrc',
   'pasrc',
   'recreation',
-  'usu',
 ];
+
+const MEDIA_FIELDS =
+  'id,caption,media_type,media_url,username,thumbnail_url,permalink';
 
 const IMAGE_POST = {
   id: '1',
@@ -71,8 +76,8 @@ const UPSTREAM_PAGE = {
     {
       ...IMAGE_POST,
       timestamp: '2026-12-01T18:00:00+0000',
-      owner: { id: '17841400000000000' },
-      access_token: 'token-IG_TOKEN_USU',
+      owner: { id: USU_ACCOUNT_ID },
+      access_token: USU_TOKEN,
     },
     {
       ...VIDEO_POST,
@@ -82,12 +87,11 @@ const UPSTREAM_PAGE = {
   ],
   paging: {
     cursors: { before: 'QVFIUmJ', after: 'QVFIUnZA' },
-    next: 'https://graph.instagram.com/v21.0/123/media?access_token=token-IG_TOKEN_USU&limit=25&after=QVFIUnZA',
-    previous:
-      'https://graph.instagram.com/v21.0/123/media?access_token=token-IG_TOKEN_USU&limit=25&before=QVFIUmJ',
+    next: `https://graph.facebook.com/v27.0/${USU_ACCOUNT_ID}/media?access_token=${USU_TOKEN}&limit=25&after=QVFIUnZA`,
+    previous: `https://graph.facebook.com/v27.0/${USU_ACCOUNT_ID}/media?access_token=${USU_TOKEN}&limit=25&before=QVFIUmJ`,
   },
-  access_token: 'token-IG_TOKEN_USU',
-  debug: { request: 'token-IG_TOKEN_USU' },
+  access_token: USU_TOKEN,
+  debug: { request: USU_TOKEN },
 };
 
 const EXPECTED_IMAGE = {
@@ -108,12 +112,17 @@ const EXPECTED_VIDEO = {
   permalink: 'https://www.instagram.com/reel/video2/',
 };
 
-const mockTokens = (names: string[] = TOKEN_NAMES) => {
-  mockFrom.mockReturnValue({
-    select: jest.fn().mockResolvedValue({
-      data: names.map((name) => ({ name, token: `token-${name}` })),
+// The legacy table as a name → row lookup: `.select('token').eq('name', name)`.
+const mockLegacyTokens = (names: string[] = LEGACY_TOKEN_NAMES) => {
+  const eq = jest.fn((_column: string, name: string) =>
+    Promise.resolve({
+      data: names.includes(name) ? [{ token: `token-${name}` }] : [],
+      error: null,
     }),
-  });
+  );
+  const select = jest.fn(() => ({ eq }));
+  mockFrom.mockReturnValue({ select });
+  return { select, eq };
 };
 
 const mockUpstream = (body: unknown) =>
@@ -122,7 +131,10 @@ const mockUpstream = (body: unknown) =>
     json: async () => body,
   });
 
-const requestedUrl = () => String((global.fetch as jest.Mock).mock.calls[0][0]);
+const fetchCall = () => {
+  const [url, init] = (global.fetch as jest.Mock).mock.calls[0];
+  return { url: new URL(String(url)), init: init as RequestInit | undefined };
+};
 
 const invoke = async (
   query: Record<string, unknown> = {},
@@ -134,47 +146,189 @@ const invoke = async (
   return res;
 };
 
+// Everything written to the console during a test, flattened to one string.
+const loggedText = () =>
+  [consoleError, consoleWarn, consoleLog]
+    .flatMap((spy) => spy.mock.calls.flat())
+    .map((arg) =>
+      arg instanceof Error ? `${arg.message} ${arg.stack}` : String(arg),
+    )
+    .join('\n');
+
+let consoleError: jest.SpyInstance;
+let consoleWarn: jest.SpyInstance;
+let consoleLog: jest.SpyInstance;
+const originalEnv = {
+  USU_IG_SECRET: process.env.USU_IG_SECRET,
+  IG_ACCOUNT_ID_USU: process.env.IG_ACCOUNT_ID_USU,
+};
+
+const restoreEnv = (name: keyof typeof originalEnv) => {
+  if (originalEnv[name] === undefined) delete process.env[name];
+  else process.env[name] = originalEnv[name];
+};
+
 beforeEach(() => {
   global.fetch = jest.fn();
+  process.env.USU_IG_SECRET = USU_TOKEN;
+  process.env.IG_ACCOUNT_ID_USU = USU_ACCOUNT_ID;
+  consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  consoleLog = jest.spyOn(console, 'log').mockImplementation(() => {});
 });
 
 afterEach(() => {
   jest.resetAllMocks();
+  jest.restoreAllMocks();
+  restoreEnv('USU_IG_SECRET');
+  restoreEnv('IG_ACCOUNT_ID_USU');
 });
 
-describe('GET /api/instagram', () => {
-  it('returns the feed for the requested org', async () => {
-    mockTokens();
+describe('GET /api/instagram — usu', () => {
+  it('defaults to usu and reads its media by account ID on graph.facebook.com', async () => {
+    mockUpstream({ data: [IMAGE_POST] });
+
+    const res = await invoke();
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(res._getJSONData()).toEqual({ data: { data: [EXPECTED_IMAGE] } });
+    const { url } = fetchCall();
+    expect(url.origin).toBe('https://graph.facebook.com');
+    expect(url.pathname).toBe(`/v27.0/${USU_ACCOUNT_ID}/media`);
+    expect(url.searchParams.get('fields')).toBe(MEDIA_FIELDS);
+  });
+
+  it('sends the token in a header, never in the URL', async () => {
+    mockUpstream({ data: [] });
+
+    await invoke({ org: 'usu' });
+
+    const { url, init } = fetchCall();
+    expect(init?.headers).toEqual({ Authorization: `OAuth ${USU_TOKEN}` });
+    expect(url.toString()).not.toContain(USU_TOKEN);
+    expect(url.searchParams.has('access_token')).toBe(false);
+  });
+
+  it('never sends the usu token to graph.instagram.com', async () => {
+    mockUpstream({ data: [] });
+
+    await invoke({ org: 'usu' });
+
+    expect(fetchCall().url.hostname).not.toBe('graph.instagram.com');
+  });
+
+  it('does not read the Supabase token table', async () => {
+    mockLegacyTokens();
+    mockUpstream({ data: [IMAGE_POST] });
+
+    await invoke({ org: 'usu' });
+
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  it('is unaffected by missing department tokens', async () => {
+    mockLegacyTokens([]);
+    mockUpstream({ data: [IMAGE_POST] });
+
+    const res = await invoke({ org: 'usu' });
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(res._getJSONData()).toEqual({ data: { data: [EXPECTED_IMAGE] } });
+  });
+
+  it.each([
+    ['the token is unset', { USU_IG_SECRET: undefined }],
+    ['the token is blank', { USU_IG_SECRET: '   ' }],
+    ['the account ID is unset', { IG_ACCOUNT_ID_USU: undefined }],
+    ['the account ID is not numeric', { IG_ACCOUNT_ID_USU: 'usucalstatela' }],
+    ['the account ID is a path', { IG_ACCOUNT_ID_USU: '1/../me' }],
+  ])(
+    'answers 503, uncached and without a fallback, when %s',
+    async (_label, overrides: Record<string, string | undefined>) => {
+      mockLegacyTokens();
+      for (const [name, value] of Object.entries(overrides)) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+
+      const res = await invoke();
+
+      expect(res._getStatusCode()).toBe(503);
+      expect(res._getJSONData()).toEqual({
+        error: 'Instagram feed unavailable',
+      });
+      expect(res.getHeader('Cache-Control')).toBeUndefined();
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(mockFrom).not.toHaveBeenCalled();
+      expect(loggedText()).not.toContain(USU_TOKEN);
+    },
+  );
+});
+
+describe('GET /api/instagram — departments not yet migrated', () => {
+  it.each(LEGACY_ORGS)(
+    'serves %s from its own stored token on graph.instagram.com',
+    async (org) => {
+      const tokenName = `IG_TOKEN_${org.toUpperCase()}`;
+      const { select, eq } = mockLegacyTokens();
+      mockUpstream({ data: [IMAGE_POST] });
+
+      const res = await invoke({ org });
+
+      expect(res._getStatusCode()).toBe(200);
+      expect(res._getJSONData()).toEqual({ data: { data: [EXPECTED_IMAGE] } });
+      expect(mockFrom).toHaveBeenCalledWith('instagram_tokens');
+      expect(select).toHaveBeenCalledWith('token');
+      expect(eq).toHaveBeenCalledWith('name', tokenName);
+      const { url } = fetchCall();
+      expect(url.origin + url.pathname).toBe(
+        'https://graph.instagram.com/me/media',
+      );
+      expect(url.searchParams.get('fields')).toBe(MEDIA_FIELDS);
+      expect(url.searchParams.get('access_token')).toBe(`token-${tokenName}`);
+      expect(url.toString()).not.toContain(USU_TOKEN);
+    },
+  );
+
+  it('needs only the requested department token', async () => {
+    mockLegacyTokens(['IG_TOKEN_GSRC']);
     mockUpstream({ data: [IMAGE_POST] });
 
     const res = await invoke({ org: 'gsrc' });
 
     expect(res._getStatusCode()).toBe(200);
-    expect(res._getJSONData()).toEqual({ data: { data: [EXPECTED_IMAGE] } });
-    expect(requestedUrl()).toContain('token-IG_TOKEN_GSRC');
   });
 
-  it('defaults to the usu org', async () => {
-    mockTokens();
-    mockUpstream({ data: [IMAGE_POST] });
+  it('answers 503, uncached, when the requested department token is missing', async () => {
+    mockLegacyTokens(
+      LEGACY_TOKEN_NAMES.filter((name) => name !== 'IG_TOKEN_PASRC'),
+    );
 
-    await invoke();
+    const res = await invoke({ org: 'pasrc' });
 
-    expect(requestedUrl()).toContain('token-IG_TOKEN_USU');
+    expect(res._getStatusCode()).toBe(503);
+    expect(res._getJSONData()).toEqual({ error: 'Instagram feed unavailable' });
+    expect(res.getHeader('Cache-Control')).toBeUndefined();
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
-  it.each(ORGS)('serves the %s org', async (org) => {
-    mockTokens();
-    mockUpstream({ data: [] });
+  it('answers 503 when the token lookup fails', async () => {
+    mockFrom.mockReturnValue({
+      select: () => ({
+        eq: () =>
+          Promise.resolve({ data: null, error: { message: 'lookup failed' } }),
+      }),
+    });
 
-    const res = await invoke({ org });
+    const res = await invoke({ org: 'csi' });
 
-    expect(res._getStatusCode()).toBe(200);
-    expect(requestedUrl()).toContain(`token-IG_TOKEN_${org.toUpperCase()}`);
+    expect(res._getStatusCode()).toBe(503);
+    expect(global.fetch).not.toHaveBeenCalled();
   });
+});
 
+describe('public response', () => {
   it('returns only the allowlisted fields of each post', async () => {
-    mockTokens();
     mockUpstream(UPSTREAM_PAGE);
 
     const res = await invoke();
@@ -185,18 +339,36 @@ describe('GET /api/instagram', () => {
     });
   });
 
-  it('keeps every server-side token value out of the response body', async () => {
-    mockTokens();
+  it('keeps tokens, paging and upstream metadata out of the body and the logs', async () => {
     mockUpstream(UPSTREAM_PAGE);
 
     const res = await invoke();
 
-    expect(res._getData()).not.toContain('token-IG_TOKEN_');
+    expect(res._getData()).not.toContain(USU_TOKEN);
     expect(res._getData()).not.toContain('access_token');
+    expect(res._getData()).not.toContain('paging');
+    expect(res._getData()).not.toContain('debug');
+    expect(loggedText()).not.toContain(USU_TOKEN);
+  });
+
+  it('keeps a department token out of the body and the logs', async () => {
+    mockLegacyTokens();
+    mockUpstream({
+      ...UPSTREAM_PAGE,
+      access_token: 'token-IG_TOKEN_CSI',
+      paging: {
+        next: 'https://graph.instagram.com/me/media?access_token=token-IG_TOKEN_CSI',
+      },
+    });
+
+    const res = await invoke({ org: 'csi' });
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(res._getData()).not.toContain('token-IG_TOKEN_');
+    expect(loggedText()).not.toContain('token-IG_TOKEN_');
   });
 
   it('returns an empty feed as an empty list', async () => {
-    mockTokens();
     mockUpstream({ data: [] });
 
     const res = await invoke();
@@ -206,7 +378,6 @@ describe('GET /api/instagram', () => {
   });
 
   it('drops posts missing a field the card needs, or with a non-https link', async () => {
-    mockTokens();
     mockUpstream({
       data: [
         IMAGE_POST,
@@ -224,7 +395,6 @@ describe('GET /api/instagram', () => {
   });
 
   it('omits optional media fields that are absent or not https', async () => {
-    mockTokens();
     mockUpstream({
       data: [
         {
@@ -256,7 +426,6 @@ describe('GET /api/instagram', () => {
      what makes the whole image path cacheable. Losing it silently restores the
      per-pageview refetch, which is why it is asserted rather than assumed. */
   it('caches a successful response in shared caches', async () => {
-    mockTokens();
     mockUpstream({ data: [IMAGE_POST] });
 
     const res = await invoke();
@@ -266,13 +435,14 @@ describe('GET /api/instagram', () => {
     expect(cacheControl).toContain('stale-while-revalidate=3600');
     expect(cacheControl).toContain('max-age=0');
   });
+});
 
-  it('does not cache an upstream failure', async () => {
-    mockTokens();
+describe('upstream failures', () => {
+  it('passes a rate limit through as 429, uncached', async () => {
     (global.fetch as jest.Mock).mockResolvedValue({
       ok: false,
       status: 429,
-      json: async () => ({ error: { message: 'token-IG_TOKEN_USU' } }),
+      json: async () => ({ error: { message: USU_TOKEN } }),
     });
 
     const res = await invoke();
@@ -284,13 +454,39 @@ describe('GET /api/instagram', () => {
     expect(res.getHeader('Cache-Control')).toBeUndefined();
   });
 
+  it.each([400, 401, 403, 500])(
+    'answers a %s (such as a rejected token) with a fixed 502, uncached',
+    async (status) => {
+      (global.fetch as jest.Mock).mockResolvedValue({
+        ok: false,
+        status,
+        json: async () => ({
+          error: {
+            message: `Error validating access token: ${USU_TOKEN}`,
+            type: 'OAuthException',
+            code: 190,
+          },
+        }),
+      });
+
+      const res = await invoke();
+
+      expect(res._getStatusCode()).toBe(502);
+      expect(res._getJSONData()).toEqual({
+        error: 'Failed to fetch from Instagram',
+      });
+      expect(res.getHeader('Cache-Control')).toBeUndefined();
+      expect(loggedText()).not.toContain(USU_TOKEN);
+      expect(loggedText()).not.toContain('OAuthException');
+    },
+  );
+
   it.each([
     ['a body without a post list', { paging: { next: 'x' } }],
     ['a post list that is not an array', { data: { id: '1' } }],
-    ['a non-object body', 'token-IG_TOKEN_USU'],
+    ['a non-object body', USU_TOKEN],
     ['a null body', null],
   ])('answers 502 for %s, uncached', async (_label, body) => {
-    mockTokens();
     mockUpstream(body);
 
     const res = await invoke();
@@ -303,7 +499,6 @@ describe('GET /api/instagram', () => {
   });
 
   it('answers 502 when the upstream body is not JSON', async () => {
-    mockTokens();
     (global.fetch as jest.Mock).mockResolvedValue({
       ok: true,
       json: async () => {
@@ -318,25 +513,16 @@ describe('GET /api/instagram', () => {
   });
 
   it('answers 502 without the error text when the request itself fails', async () => {
-    mockTokens();
     (global.fetch as jest.Mock).mockRejectedValue(
-      new TypeError('fetch failed: token-IG_TOKEN_USU'),
+      new TypeError(`fetch failed: ${USU_TOKEN}`),
     );
 
     const res = await invoke();
 
     expect(res._getStatusCode()).toBe(502);
-    expect(res._getData()).not.toContain('token-IG_TOKEN_');
+    expect(res._getData()).not.toContain(USU_TOKEN);
     expect(res.getHeader('Cache-Control')).toBeUndefined();
-  });
-
-  it('throws when an Instagram token is missing', async () => {
-    mockTokens(TOKEN_NAMES.filter((name) => name !== 'IG_TOKEN_PASRC'));
-
-    await expect(invoke()).rejects.toThrow(
-      'One or more Instagram auth tokens may be missing',
-    );
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(loggedText()).not.toContain(USU_TOKEN);
   });
 });
 
@@ -363,19 +549,5 @@ describe('request guards', () => {
     expect(res._getStatusCode()).toBe(400);
     expect(mockFrom).not.toHaveBeenCalled();
     expect(global.fetch).not.toHaveBeenCalled();
-  });
-});
-
-describe('instagram token access', () => {
-  it('reads only token names and values, through the server client', async () => {
-    mockTokens();
-    mockUpstream({ data: [IMAGE_POST] });
-
-    await invoke();
-
-    expect(mockFrom).toHaveBeenCalledWith('instagram_tokens');
-    expect(mockFrom.mock.results[0].value.select).toHaveBeenCalledWith(
-      'name, token',
-    );
   });
 });
