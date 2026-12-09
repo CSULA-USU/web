@@ -21,9 +21,9 @@ import { supabaseAdmin } from 'lib/supabaseAdmin';
 
 const mockFrom = supabaseAdmin.from as jest.Mock;
 
-// Synthetic values only. Every one of them is searched for in responses and logs below.
+// Obviously fake values, never real ones. The token is searched for in responses and logs below.
 const USU_TOKEN = 'synthetic-usu-system-user-token';
-const USU_ACCOUNT_ID = '17841400000000001';
+const USU_ACCOUNT_ID = '1234567890';
 
 const LEGACY_TOKEN_NAMES = [
   'IG_TOKEN_APISRC',
