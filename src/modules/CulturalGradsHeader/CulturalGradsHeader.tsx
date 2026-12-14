@@ -381,7 +381,11 @@ const StripButton = styled.button`
    there a lazy photo starts loading as it reaches the strip's edge and can
    show as a black frame under the edge fade for a moment. That's acceptable
    for photos the visitor waits seconds to reach; the alternative is every
-   visitor downloading the whole set up front. */
+   visitor downloading the whole set up front.
+
+   Photos fade in rather than popping, because lazy ones arrive while the
+   strip is already moving and a hard cut there is what draws the eye. The
+   fade starts from Strip's black, the same black as an empty frame. */
 const renderPhotos = (images: StripPhoto[], eagerCount: number) =>
   images.map((photo, index) => (
     <Image
@@ -389,6 +393,7 @@ const renderPhotos = (images: StripPhoto[], eagerCount: number) =>
       src={photo.src}
       alt={photo.alt}
       lazy={index >= eagerCount}
+      fadeInOnLoad
       data-orientation={isPortrait(photo) ? 'portrait' : 'landscape'}
     />
   ));

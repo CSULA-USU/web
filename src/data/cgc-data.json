@@ -92,7 +92,7 @@
         {
           "buttonLink": "https://www.calstatelausu.org/ccc/booklet/apida-grad",
           "buttonPlaceholder": "APIDA Grad Booklet & Live Captions",
-          "buttonText": "Booklet & Captions"
+          "buttonText": "2026 Booklet"
         },
         {
           "buttonLink": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/cultural-grads/2026/APIDA%20Grad%202026_Digital%20Booklet.pdf",
@@ -125,7 +125,7 @@
         {
           "buttonLink": "https://www.calstatelausu.org/ccc/booklet/black-grad",
           "buttonPlaceholder": "Black Grad Booklet & Live Captions",
-          "buttonText": "Booklet & Captions"
+          "buttonText": "2026 Booklet"
         },
         {
           "buttonLink": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/cultural-grads/2026/Black%20Grad_DigitalFinalWeb.pdf",
@@ -151,14 +151,14 @@
       "copy": [
         ["Date: Friday, May 21, 2027", "Time: 10:30 AM to 12:00 PM"],
         "Location: U-SU Theater",
-        "Contact: Fabi Avina, Center for Student Involvement Director",
+        "Contact: Hilal Kasikci, Assistant Director of the CCC",
         "Email: crossculturalcenters@calstatela.edu"
       ],
       "button": [
         {
           "buttonLink": "https://www.calstatelausu.org/ccc/booklet/indigigrad",
           "buttonPlaceholder": "IndigiGrad Booklet & Live Captions",
-          "buttonText": "Booklet & Captions"
+          "buttonText": "2026 Booklet"
         },
         {
           "buttonLink": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/cultural-grads/2026/Indigigrad2026_DigitalBooklet.pdf",
@@ -191,7 +191,7 @@
         {
           "buttonLink": "https://www.calstatelausu.org/ccc/booklet/nuestra-grad",
           "buttonPlaceholder": "Nuestra Grad Booklet & Live Captions",
-          "buttonText": "Booklet & Captions"
+          "buttonText": "2026 Booklet"
         },
         {
           "buttonLink": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/cultural-grads/2026/NuestraGrad_DigitalBooklet_FIXED.pdf",
@@ -229,7 +229,7 @@
         {
           "buttonLink": "https://www.calstatelausu.org/ccc/booklet/pride-grad",
           "buttonPlaceholder": "Pride Grad Booklet & Live Captions",
-          "buttonText": "Booklet & Captions"
+          "buttonText": "2026 Booklet"
         },
         {
           "buttonLink": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/cultural-grads/2026/PrideGrad2026_DigitalBooklet.pdf",
