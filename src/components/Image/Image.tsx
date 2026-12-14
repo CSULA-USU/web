@@ -1,5 +1,5 @@
 import React, { FC, ReactNode, useEffect, useRef, useState } from 'react';
-import styled, { CSSObject } from 'styled-components';
+import styled, { css, CSSObject } from 'styled-components';
 import { layout, space, LayoutProps, SpaceProps } from 'styled-system';
 import { Colors, media } from 'theme';
 import { GrExpand } from 'react-icons/gr';
@@ -42,6 +42,21 @@ export interface ImageProps extends BaseComponentProps, LayoutProps {
    * *from* the loaded image has nothing to fill and renders as nothing.
    */
   skeletonWhileLoading?: boolean;
+  /**
+   * Hold the image transparent until it has loaded, then fade it in, so it
+   * does not pop into place.
+   *
+   * Opt-in because the image starts at opacity 0 and only JavaScript reveals
+   * it: if scripts never run, it stays invisible. Use it only where that is an
+   * acceptable failure, such as decorative or repeated photos.
+   */
+  fadeInOnLoad?: boolean;
+}
+
+/* Transient props, so neither reaches the DOM as an attribute. */
+interface FadeInStyleProps {
+  $fadeInOnLoad?: boolean;
+  $isSettled?: boolean;
 }
 
 const TriggerWrapper = styled.div<{
@@ -121,12 +136,21 @@ const ExpandIcon = styled(GrExpand)`
   }
 `;
 
-export const StyledImage = styled('img')<ImageProps>`
+export const StyledImage = styled('img')<ImageProps & FadeInStyleProps>`
   border-radius: ${(p) => (p.round ? '50%' : p.borderRadius || 0)};
   flex-shrink: ${(p) => (p.noShrink ? 0 : 'initial')};
   display: block;
   object-fit: ${(p) => p.objectFit || 'initial'};
   object-position: ${(p) => p.objectPosition || 'initial'};
+
+  /* Kept under prefers-reduced-motion: a fade changes opacity, not position,
+     so it is not the motion that setting asks to remove. */
+  ${(p) =>
+    p.$fadeInOnLoad &&
+    css`
+      opacity: ${p.$isSettled ? 1 : 0};
+      transition: opacity 400ms ease;
+    `}
 
   ${layout}
   ${space}
@@ -144,6 +168,7 @@ export const Image: FC<ImageProps> = ({
   fullSizeSrc,
   onLoad,
   skeletonWhileLoading,
+  fadeInOnLoad,
   ...rest
 }) => {
   const [imageSrc, setImageSrc] = useState(src);
@@ -159,7 +184,8 @@ export const Image: FC<ImageProps> = ({
   }, [src]);
 
   /* A cached image can already be complete before this mounts, in which case
-     its load event has been and gone and the skeleton would never clear. */
+     its load event has been and gone: the skeleton would never clear, and a
+     fadeInOnLoad image would stay invisible. */
   useEffect(() => {
     if (imageRef.current?.complete) setIsSettled(true);
   }, [imageSrc]);
@@ -221,6 +247,8 @@ export const Image: FC<ImageProps> = ({
         loading={lazy ? 'lazy' : 'eager'}
         tabIndex={-1}
         onLoad={handleLoad}
+        $fadeInOnLoad={fadeInOnLoad}
+        $isSettled={isSettled}
         {...filteredProps}
       />
     );
@@ -257,6 +285,8 @@ export const Image: FC<ImageProps> = ({
           loading={lazy ? 'lazy' : 'eager'}
           tabIndex={-1}
           onLoad={handleLoad}
+          $fadeInOnLoad={fadeInOnLoad}
+          $isSettled={isSettled}
         />
         {skeletonWhileLoading && !isSettled && (
           <SkeletonOverlay aria-hidden="true" />
