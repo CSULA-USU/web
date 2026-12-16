@@ -502,6 +502,9 @@ describe('timed lyrics', () => {
 });
 
 describe('animated ambiance', () => {
+  const adminVideoUrl = songs.find(
+    (song) => song.id === 'admin-lo-fi',
+  )!.animatedArtworkUrl;
   const originalMatchMedia = Object.getOwnPropertyDescriptor(
     window,
     'matchMedia',
@@ -563,6 +566,8 @@ describe('animated ambiance', () => {
     expect(nextVideo()?.paused).toBe(true);
     expect(document.querySelectorAll('video')).toHaveLength(2);
     expect(video.src).toBe(songs[0].animatedArtworkUrl);
+    expect(video.poster).toBe(songs[0].videoPosterUrl);
+    expect(nextVideo()?.poster).toBe(songs[1].videoPosterUrl);
     expect(video.src).toContain('ready-get-set-uset-loop.mp4');
     expect(video.muted && video.loop && video.playsInline).toBe(true);
     expect(video.controls).toBe(false);
@@ -578,6 +583,9 @@ describe('animated ambiance', () => {
     expect(videos()).toHaveLength(0);
     expect(video.getAttribute('src')).toBeNull();
     expect(document.querySelector('[data-player-background]')).toBeNull();
+    expect(document.querySelector('img')?.getAttribute('src')).toBe(
+      songs[0].artworkUrl,
+    );
   });
 
   it('does not request a video when the page first opens in a hidden tab', async () => {
@@ -617,14 +625,14 @@ describe('animated ambiance', () => {
     expect(
       document.querySelector<HTMLElement>('[data-player-background]')!.style
         .backgroundImage,
-    ).toContain('ops-got-it-locked.webp');
+    ).toContain(songs[1].videoPosterUrl);
     expect(getComputedStyle(preloaded).opacity).toBe('0');
     await act(async () => {
       fireEvent.playing(preloaded);
     });
     expect(getComputedStyle(preloaded).opacity).toBe('1');
     expect(getComputedStyle(preloaded).animationName).toBe('');
-    expect(nextVideo()?.src).toContain('admin-lofi-loop.mp4');
+    expect(nextVideo()?.src).toBe(adminVideoUrl);
     expect(videos()[0]).toBe(preloaded);
   });
 
@@ -635,12 +643,12 @@ describe('animated ambiance', () => {
     const stale = videos()[0];
     await click(screen.getByRole('button', { name: 'Next song' }));
     const selected = videos()[0];
-    expect(selected.src).toContain('admin-lofi-loop.mp4');
+    expect(selected.src).toBe(adminVideoUrl);
     expect(stale.getAttribute('src')).toBeNull();
     expect(
       document.querySelector<HTMLElement>('[data-player-background]')!.style
         .backgroundImage,
-    ).toContain('admin-lo-fi.webp');
+    ).toContain(songs[2].videoPosterUrl);
     await act(async () => {
       fireEvent.playing(stale);
     });
@@ -657,9 +665,9 @@ describe('animated ambiance', () => {
     jest.spyOn(Math, 'random').mockReturnValue(0);
     await renderMusic();
     await click(screen.getByRole('button', { name: 'Shuffle' }));
-    expect(nextVideo()?.src).toContain('admin-lofi-loop.mp4');
+    expect(nextVideo()?.src).toBe(adminVideoUrl);
     await click(screen.getByRole('button', { name: 'Next song' }));
-    expect(videos()[0].src).toContain('admin-lofi-loop.mp4');
+    expect(videos()[0].src).toBe(adminVideoUrl);
     await click(screen.getByRole('button', { name: 'Shuffle' }));
     await click(
       screen.getByRole('button', { name: "Play Movin' the Union (Remix)" }),
@@ -714,7 +722,7 @@ describe('animated ambiance', () => {
       await click(screen.getByRole('button', { name: 'Next song' }));
       expect(videos()[0].src).toContain('ops-got-it-locked-loop.mp4');
       expect(videos()[0]).not.toBe(preloaded);
-      expect(nextVideo()?.src).toContain('admin-lofi-loop.mp4');
+      expect(nextVideo()?.src).toBe(adminVideoUrl);
     },
   );
 
@@ -765,7 +773,7 @@ describe('animated ambiance', () => {
     expect(
       document.querySelector<HTMLElement>('[data-player-background]')!.style
         .backgroundImage,
-    ).toContain('ready-get-set-uset.webp');
+    ).toContain(songs[0].videoPosterUrl);
     expect(screen.getByRole('button', { name: 'Play' })).toBeDefined();
     expect(screen.getByRole('status').textContent).toBe('');
     await click(screen.getByRole('button', { name: 'Next song' }));

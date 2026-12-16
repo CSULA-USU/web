@@ -26,6 +26,7 @@ const playlist = songs.map((song) => ({
   audioUrl: getMediaUrl(song.url),
   artworkUrl: getMediaUrl(song.artworkUrl),
   animatedArtworkUrl: getMediaUrl(song.animatedArtworkUrl),
+  videoPosterUrl: getMediaUrl(song.videoPosterUrl),
 }));
 const albumOrder = playlist.flatMap((song, index) =>
   song.audioUrl ? [index] : [],
@@ -833,6 +834,7 @@ export default function Music() {
     nextTrackIndex === undefined ? undefined : playlist[nextTrackIndex];
   const imageUrl = song.artworkUrl;
   const ambianceArtworkUrl = imageUrl !== failedArtwork ? imageUrl : '';
+  const ambiancePosterUrl = song.videoPosterUrl || ambianceArtworkUrl;
 
   useEffect(() => {
     const preference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -878,11 +880,14 @@ export default function Music() {
   }, [activeLyricSectionId, reduceMotion, readerTab, selectedIndex]);
 
   useEffect(() => {
-    // Warm the browser cache so switching tracks need not wait for its cover.
+    // Warm both covers and first-frame posters so either player mode can switch
+    // tracks without waiting for its loading image.
     playlist.forEach((track) => {
-      if (!track.artworkUrl) return;
-      const image = new window.Image();
-      image.src = track.artworkUrl;
+      [track.artworkUrl, track.videoPosterUrl].forEach((url) => {
+        if (!url) return;
+        const image = new window.Image();
+        image.src = url;
+      });
     });
   }, []);
 
@@ -1035,8 +1040,8 @@ export default function Music() {
                   data-player-background
                   aria-hidden="true"
                   style={{
-                    backgroundImage: ambianceArtworkUrl
-                      ? `url(${JSON.stringify(ambianceArtworkUrl)})`
+                    backgroundImage: ambiancePosterUrl
+                      ? `url(${JSON.stringify(ambiancePosterUrl)})`
                       : undefined,
                   }}
                 >
@@ -1045,9 +1050,13 @@ export default function Music() {
                     song.animatedArtworkUrl && (
                       <AnimatedArtwork
                         videoUrl={song.animatedArtworkUrl}
-                        posterUrl={ambianceArtworkUrl}
+                        posterUrl={ambiancePosterUrl}
                         nextVideoUrl={nextTrack?.animatedArtworkUrl ?? ''}
-                        nextPosterUrl={nextTrack?.artworkUrl ?? ''}
+                        nextPosterUrl={
+                          nextTrack?.videoPosterUrl ||
+                          nextTrack?.artworkUrl ||
+                          ''
+                        }
                       />
                     )}
                 </PlayerBackground>

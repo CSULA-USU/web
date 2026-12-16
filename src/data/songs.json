@@ -5,6 +5,7 @@
     "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/ready-get-set-u-set.m4a",
     "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/ready-get-set-uset.webp",
     "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/ready-get-set-uset-loop.mp4",
+    "videoPosterUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/video-posters/ready-get-set-u-set-poster.webp",
     "lyrics": "",
     "timedLyrics": [
       {
@@ -180,6 +181,7 @@
     "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/ops-got-it-locked.m4a",
     "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/ops-got-it-locked.webp",
     "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/ops-got-it-locked-loop.mp4",
+    "videoPosterUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/video-posters/ops-got-it-locked-poster.webp",
     "lyrics": "",
     "timedLyrics": [
       {
@@ -341,9 +343,10 @@
   {
     "id": "admin-lo-fi",
     "title": "Admin Lo-Fi [lo-fi beats to work to]",
-    "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/admin-lofi.m4a",
+    "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/admin-lo-fi.m4a",
     "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/admin-lo-fi.webp",
-    "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/admin-lofi-loop.mp4",
+    "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/admin-lo-fi-loop.mp4",
+    "videoPosterUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/video-posters/admin-lo-fi-poster.webp",
     "lyrics": "Instrumental"
   },
   {
@@ -352,6 +355,7 @@
     "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/not-like-us-u.m4a",
     "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/not-like-us-u.webp",
     "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/not-like-us-u-loop.mp4",
+    "videoPosterUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/video-posters/not-like-us-u-poster.webp",
     "lyrics": "",
     "timedLyrics": [
       {
@@ -483,6 +487,7 @@
     "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/board-room-hootenanny.m4a",
     "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/board-room-hootenanny.webp",
     "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/board-room-hootenanny-loop.mp4",
+    "videoPosterUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/video-posters/board-room-hootenanny-poster.webp",
     "lyrics": "",
     "timedLyrics": [
       {
@@ -559,6 +564,7 @@
     "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/oh-me-oh-my-its-csi.m4a",
     "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/oh-me-oh-my.webp",
     "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/oh-me-oh-my-loop.mp4",
+    "videoPosterUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/video-posters/oh-me-oh-my-its-csi-poster.webp",
     "lyrics": "",
     "timedLyrics": [
       {
@@ -954,6 +960,7 @@
     "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/art-attack.m4a",
     "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/art-attack.webp",
     "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/art-attack-loop.mp4",
+    "videoPosterUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/video-posters/art-attack-poster.webp",
     "lyrics": "",
     "timedLyrics": [
       {
@@ -1107,6 +1114,7 @@
     "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/movin-the-union.m4a",
     "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/movin-the-union.webp",
     "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/movin-the-union-loop.mp4",
+    "videoPosterUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/video-posters/movin-the-union-poster.webp",
     "lyrics": "",
     "timedLyrics": [
       {
