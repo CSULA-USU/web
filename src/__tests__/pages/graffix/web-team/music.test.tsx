@@ -562,8 +562,8 @@ describe('animated ambiance', () => {
     expect(nextVideo()?.preload).toBe('auto');
     expect(nextVideo()?.paused).toBe(true);
     expect(document.querySelectorAll('video')).toHaveLength(2);
-    expect(video.src).toContain('dl.dropboxusercontent.com/scl/fi/');
-    expect(video.src).toContain('read-set-uset-loop.mp4');
+    expect(video.src).toBe(songs[0].animatedArtworkUrl);
+    expect(video.src).toContain('ready-get-set-uset-loop.mp4');
     expect(video.muted && video.loop && video.playsInline).toBe(true);
     expect(video.controls).toBe(false);
     expect(video.tabIndex).toBe(-1);
@@ -601,7 +601,7 @@ describe('animated ambiance', () => {
       );
     });
     expect(videos()).toHaveLength(1);
-    expect(videos()[0].src).toContain('read-set-uset-loop.mp4');
+    expect(videos()[0].src).toContain('ready-get-set-uset-loop.mp4');
     expect(videos()[0].paused).toBe(false);
   });
 
@@ -666,7 +666,7 @@ describe('animated ambiance', () => {
     );
     expect(nextVideo()).toBeNull();
     await click(screen.getByRole('button', { name: /Repeat off\. Switch/ }));
-    expect(nextVideo()?.src).toContain('read-set-uset-loop.mp4');
+    expect(nextVideo()?.src).toContain('ready-get-set-uset-loop.mp4');
   });
 
   it('keeps the selected video playing if the next preload fails and retries that track when selected', async () => {
@@ -765,7 +765,7 @@ describe('animated ambiance', () => {
     expect(
       document.querySelector<HTMLElement>('[data-player-background]')!.style
         .backgroundImage,
-    ).toContain('ready-get-set.webp');
+    ).toContain('ready-get-set-uset.webp');
     expect(screen.getByRole('button', { name: 'Play' })).toBeDefined();
     expect(screen.getByRole('status').textContent).toBe('');
     await click(screen.getByRole('button', { name: 'Next song' }));

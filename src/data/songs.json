@@ -2,9 +2,9 @@
   {
     "id": "ready-get-set",
     "title": "Ready, Get Set, U-SET!",
-    "url": "https://www.dropbox.com/scl/fo/3baimoxk66zekd533oqs9/AK9pzH_Amj88GZxotYpYMKc/m4a%20versions/Ready%2C%20Get%20Set%2C%20U-SET!%20(1).m4a?rlkey=0ffbix5t8gjj8p6qaq40yt10m&st=t813u9zx&dl=0",
-    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/ready-get-set.webp",
-    "animatedArtworkUrl": "https://www.dropbox.com/scl/fi/dq8n7qh9n3njkw3vuashd/read-set-uset-loop.mp4?rlkey=xxg2wpcqs0614fy4c59uouv1f&dl=0",
+    "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/ready-get-set-u-set.m4a",
+    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/ready-get-set-uset.webp",
+    "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/ready-get-set-uset-loop.mp4",
     "lyrics": "",
     "timedLyrics": [
       {
@@ -177,9 +177,9 @@
   {
     "id": "ops-got-it-locked",
     "title": "Ops Got It Locked (Radio Version)",
-    "url": "https://www.dropbox.com/scl/fo/3baimoxk66zekd533oqs9/APmNSksGN9Ut4aM3PqX_Fw4/m4a%20versions/Ops%20Got%20It%20Locked%20(Radio%20Version).m4a?rlkey=0ffbix5t8gjj8p6qaq40yt10m&st=uh3touid&dl=0",
-    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/ops-got-it-locked.webp",
-    "animatedArtworkUrl": "https://www.dropbox.com/scl/fi/z8ab3ifd4tedyp8mzds27/ops-got-it-locked-loop.mp4?rlkey=pqui9c3h1rid4b8lok9sx4lg5&dl=0",
+    "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/ops-got-it-locked.m4a",
+    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/ops-got-it-locked.webp",
+    "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/ops-got-it-locked-loop.mp4",
     "lyrics": "",
     "timedLyrics": [
       {
@@ -341,17 +341,17 @@
   {
     "id": "admin-lo-fi",
     "title": "Admin Lo-Fi [lo-fi beats to work to]",
-    "url": "https://www.dropbox.com/scl/fo/3baimoxk66zekd533oqs9/AH_uxY_EhxPQteSK-pamcl8/m4a%20versions/Admin%20Lo-Fi%20%5Blo-fi%20beats%20to%20work%20to%5D.m4a?rlkey=0ffbix5t8gjj8p6qaq40yt10m&st=qz356ua9&dl=0",
-    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/admin-lo-fi.webp",
-    "animatedArtworkUrl": "https://www.dropbox.com/scl/fi/3qs2rj3sis42qzlb5hduz/admin-lofi-loop.mp4?rlkey=dx9195gfeohfyevwils6ns08i&dl=0",
+    "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/admin-lofi.m4a",
+    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/admin-lo-fi.webp",
+    "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/admin-lofi-loop.mp4",
     "lyrics": "Instrumental"
   },
   {
     "id": "not-like-us-u",
     "title": "Not Like US-U (feat. Nova)",
-    "url": "https://www.dropbox.com/scl/fo/3baimoxk66zekd533oqs9/AGelRYfDUESVV_UCpGUKRT0/m4a%20versions/Not%20Like%20US-U%20(feat.%20Nova).m4a?rlkey=0ffbix5t8gjj8p6qaq40yt10m&st=j7ncokau&dl=0",
-    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/not-like-us-u.webp",
-    "animatedArtworkUrl": "https://www.dropbox.com/scl/fi/7f5gvc8b40kuj3v1tpphq/not-like-us-u-loop.mp4?rlkey=nogm5r43d5o40ejek9qbm86fy&dl=0",
+    "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/not-like-us-u.m4a",
+    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/not-like-us-u.webp",
+    "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/not-like-us-u-loop.mp4",
     "lyrics": "",
     "timedLyrics": [
       {
@@ -480,9 +480,9 @@
   {
     "id": "board-room-hootenanny",
     "title": "Board Room Hootenanny",
-    "url": "https://www.dropbox.com/scl/fo/3baimoxk66zekd533oqs9/AO9y-83UtnI1Z4rgFqa2OpY/m4a%20versions/Board%20Room%20Hootenanny.m4a?rlkey=0ffbix5t8gjj8p6qaq40yt10m&st=8wz17pr8&dl=0",
-    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/board-room-hootenanny.webp",
-    "animatedArtworkUrl": "https://www.dropbox.com/scl/fi/8m3vhvsznvfnymut0rwh3/board-room-hootenanny-loop.mp4?rlkey=5pm8g5dltqa8k736g84tiuuj9&dl=0",
+    "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/board-room-hootenanny.m4a",
+    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/board-room-hootenanny.webp",
+    "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/board-room-hootenanny-loop.mp4",
     "lyrics": "",
     "timedLyrics": [
       {
@@ -556,9 +556,9 @@
   {
     "id": "oh-me-oh-my",
     "title": "Oh me! Oh my! It's CSI! (Duet)",
-    "url": "https://www.dropbox.com/scl/fo/3baimoxk66zekd533oqs9/AK7-pFD05FhoLKIluNTTfQw/m4a%20versions/Oh%20me!%20Oh%20my!%20It's%20CSI!%20(Duet).m4a?rlkey=0ffbix5t8gjj8p6qaq40yt10m&st=70jqy37c&dl=0",
-    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/oh-me-oh-my.webp",
-    "animatedArtworkUrl": "https://www.dropbox.com/scl/fi/khedjwuqokpajrzufd05a/oh-me-oh-my-loop.mp4?rlkey=a4sfiqg9638vjod9qyv3i0h4k&dl=0",
+    "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/oh-me-oh-my-its-csi.m4a",
+    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/oh-me-oh-my.webp",
+    "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/oh-me-oh-my-loop.mp4",
     "lyrics": "",
     "timedLyrics": [
       {
@@ -951,9 +951,9 @@
   {
     "id": "art-attack",
     "title": "ArT aTtaCk",
-    "url": "https://www.dropbox.com/scl/fo/3baimoxk66zekd533oqs9/AAas_DnVrMn8kr38DXRb0to/m4a%20versions/ArT%20aTtaCk.m4a?rlkey=0ffbix5t8gjj8p6qaq40yt10m&st=5ro3ijzy&dl=0",
-    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/art-attack.webp",
-    "animatedArtworkUrl": "https://www.dropbox.com/scl/fi/1f3k5fsow0dcj4aappbsa/art-attack-loop.mp4?rlkey=w7u0uqkw3nut9eon6ge71rdp0&dl=0",
+    "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/art-attack.m4a",
+    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/art-attack.webp",
+    "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/art-attack-loop.mp4",
     "lyrics": "",
     "timedLyrics": [
       {
@@ -1104,9 +1104,9 @@
   {
     "id": "movin-the-union",
     "title": "Movin' the Union (Remix)",
-    "url": "https://www.dropbox.com/scl/fo/3baimoxk66zekd533oqs9/AF2wLMgZe5M__76ysTXsBa0/m4a%20versions/Movin'%20the%20Union%20(Remix).m4a?rlkey=0ffbix5t8gjj8p6qaq40yt10m&st=k2m1avuu&dl=0",
-    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/movin-the-union.webp",
-    "animatedArtworkUrl": "https://www.dropbox.com/scl/fi/8nns8066dog8d5kxv9hlj/movin-the-union-loop.mp4?rlkey=1dzhrnbr7radav638438xwwu5&dl=0",
+    "url": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/songs/movin-the-union.m4a",
+    "artworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/static-artwork/movin-the-union.webp",
+    "animatedArtworkUrl": "https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/music-player/images/looped-artwork/movin-the-union-loop.mp4",
     "lyrics": "",
     "timedLyrics": [
       {
