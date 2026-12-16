@@ -5,8 +5,13 @@ import { Button, Card, FluidContainer, Image, Typography } from 'components';
 import items from 'data/backoffice.json';
 import graffixData from 'data/graffixRequest.json';
 import { useBreakpoint } from 'hooks';
-import { GenericModal, GraffixGuidelines, Page } from 'modules';
-import { media, Spaces } from 'theme';
+import {
+  GenericModal,
+  GraffixGuidelines,
+  Page,
+  UtilityHeroHeader,
+} from 'modules';
+import { Colors, media, Spaces } from 'theme';
 
 interface PackageSection {
   label: string;
@@ -21,36 +26,21 @@ interface RequestPackage {
   sections: PackageSection[];
 }
 
-const RequestContainer = styled.div`
+const RequestContainer = styled.button`
   ${media('tablet')(`min-width: 100%;`)}
   min-width: calc(33.33% - 8px);
   flex: 1;
   margin: ${Spaces.lg} 0;
-  font-decoration: none;
-`;
-
-const SideImageHeaderRoot = styled.header`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: stretch;
-  min-height: 360px;
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
+  cursor: pointer;
+  border-radius: 4px;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  &:focus-visible {
+    outline: 3px solid ${Colors.primary};
+    outline-offset: 4px;
   }
-`;
-
-const ImageSlot = styled.div`
-  aspect-ratio: 1;
-  width: 100%;
-  overflow: hidden;
-`;
-
-const ContentSlot = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
 `;
 
 const requestPackages = graffixData.packages as RequestPackage[];
@@ -80,7 +70,7 @@ function PackageContent({ sections }: { sections: PackageSection[] }) {
 }
 
 export default function Backoffice() {
-  const { isMobile, isTablet, isDesktop } = useBreakpoint();
+  const { isMobile } = useBreakpoint();
   const [modalIsOpen, setIsOpen] = useState(false);
   const [modalData, setModalData] = useState<RequestPackage | null>(null);
 
@@ -90,46 +80,19 @@ export default function Backoffice() {
         <title>Graffix Backoffice</title>
         <meta name="robots" content="noindex,nofollow" />
       </Head>
-      <SideImageHeaderRoot>
-        <ImageSlot>
-          <Image
-            src="https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/departments/graffix/backoffice/graffix-future.webp"
-            alt="future graffix office"
-            width="1600"
-            height="900"
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          />
-        </ImageSlot>
-
-        <ContentSlot>
-          <Typography
-            as="h1"
-            variant="pageHeader"
-            size={isDesktop ? '2xl' : isTablet ? '3xl' : '4xl'}
-            margin={`${Spaces.lg} 0 ${Spaces.lg} 0`}
-          >
-            Graffix Backoffice
-          </Typography>
-          <Typography
-            as="p"
-            variant="title"
-            size={isDesktop ? 'lg' : isTablet ? 'xl' : '2xl'}
-          >
-            Requests for Graphics
-          </Typography>
-          <Typography
-            as="p"
-            variant="title"
-            size={isDesktop ? 'lg' : isTablet ? 'xl' : '2xl'}
-            margin={`0 0 ${Spaces.lg} 0`}
-          >
-            Spring 2026
-          </Typography>
-          <Button href="https://form.jotform.com/231835701552150" margin="3%">
-            Request Form
-          </Button>
-        </ContentSlot>
-      </SideImageHeaderRoot>
+      <UtilityHeroHeader
+        src="https://bubqscxokeycpuuoqphp.supabase.co/storage/v1/object/public/pages/backgrounds/subtle-background-4.webp"
+        alt=""
+        title="Graffix Backoffice"
+        eyebrow="Spring 2027"
+        description="Requests for Graphics"
+        height="60vh"
+        minHeight="340px"
+      >
+        <Button href="https://form.jotform.com/231835701552150">
+          Request Form
+        </Button>
+      </UtilityHeroHeader>
       <FluidContainer>
         <Typography as="h2" variant="title" size={isMobile ? 'lg' : '2xl'}>
           Marketing Packages
@@ -144,6 +107,7 @@ export default function Backoffice() {
         {requestPackages.map((props) => (
           <RequestContainer
             key={props.title}
+            type="button"
             onClick={() => {
               setModalData(props);
               setIsOpen(true);
